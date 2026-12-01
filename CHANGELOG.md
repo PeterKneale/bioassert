@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.0](https://github.com/PeterKneale/bioassert/compare/v6.0.0...v6.1.0) - 2026-12-01
+
+### Added
+
+- add vcf.header contig metrics by ID and by position ([#93](https://github.com/PeterKneale/bioassert/pull/93))
+
+### Other
+
+- build macOS binaries on macos-15 and allow a manual rebuild by tag ([#91](https://github.com/PeterKneale/bioassert/pull/91))
+
 ## [6.0.0](https://github.com/PeterKneale/bioassert/compare/v5.1.0...v6.0.0) - 2026-12-01
 
 ### Added
