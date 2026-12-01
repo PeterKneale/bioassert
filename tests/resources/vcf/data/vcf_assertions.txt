@@ -1,54 +1,54 @@
 # VCF assertions against the VCF fixtures in this directory (all passing).
 
 # Record counts, plain and bgzipped (compression is chosen by noodles from the extension)
-tests/resources/vcf/data/sample.vcf vcf.records.count eq 5
-tests/resources/vcf/data/sample.vcf.gz vcf.records.count eq 5
-tests/resources/vcf/data/sample.vcf.gz file.compression eq bgzf
-tests/resources/vcf/data/header_only.vcf vcf.records.count eq 0
-tests/resources/vcf/data/sites_only.vcf vcf.records.count eq 5
+sample.vcf vcf.records.count eq 5
+sample.vcf.gz vcf.records.count eq 5
+sample.vcf.gz file.compression eq bgzf
+header_only.vcf vcf.records.count eq 0
+sites_only.vcf vcf.records.count eq 5
 
 # Header declarations are case-sensitive and absence is false
-tests/resources/vcf/data/sample.vcf vcf.header.info.DP.present eq true
-tests/resources/vcf/data/sample.vcf vcf.header.info.AF.present eq true
-tests/resources/vcf/data/sample.vcf vcf.header.info.CSQ.present eq false
-tests/resources/vcf/data/sample.vcf vcf.header.info.dp.present eq false
-tests/resources/vcf/data/sample.vcf.gz vcf.header.format.GT.present eq true
-tests/resources/vcf/data/sample.vcf.gz vcf.header.format.AD.present eq true
-tests/resources/vcf/data/sample.vcf.gz vcf.header.format.PL.present eq false
+sample.vcf vcf.header.info.DP.present eq true
+sample.vcf vcf.header.info.AF.present eq true
+sample.vcf vcf.header.info.CSQ.present eq false
+sample.vcf vcf.header.info.dp.present eq false
+sample.vcf.gz vcf.header.format.GT.present eq true
+sample.vcf.gz vcf.header.format.AD.present eq true
+sample.vcf.gz vcf.header.format.PL.present eq false
 
 # Sample columns on the #CHROM line
-tests/resources/vcf/data/sample.vcf vcf.header.samples.count eq 2
-tests/resources/vcf/data/sites_only.vcf vcf.header.samples.count eq 0
+sample.vcf vcf.header.samples.count eq 2
+sites_only.vcf vcf.header.samples.count eq 0
 
 # Header metrics read only the header, so they work when the records are broken
-tests/resources/vcf/data/truncated.vcf.gz vcf.header.samples.count eq 2
-tests/resources/vcf/data/malformed_record.vcf vcf.header.format.GT.present eq true
+truncated.vcf.gz vcf.header.samples.count eq 2
+malformed_record.vcf vcf.header.format.GT.present eq true
 
 # As a guard
-tests/resources/vcf/data/sample.vcf vcf.records.count gt 0 if tests/resources/vcf/data/sample.vcf vcf.header.format.GT.present eq true
-tests/resources/vcf/data/sample.vcf vcf.records.count gt 100 if tests/resources/vcf/data/sample.vcf vcf.header.info.CSQ.present eq true
+sample.vcf vcf.records.count gt 0 if sample.vcf vcf.header.format.GT.present eq true
+sample.vcf vcf.records.count gt 100 if sample.vcf vcf.header.info.CSQ.present eq true
 
 # Declared definitions, as written in the header
-tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.number eq 0
-tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.type eq Flag
-tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.description contains 'build 129'
-tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.number eq '.'
-tests/resources/vcf/data/definitions.vcf vcf.header.info.DP.type ne Integer
-tests/resources/vcf/data/definitions.vcf vcf.header.format.AD.number eq R
-tests/resources/vcf/data/definitions.vcf vcf.header.format.AD.type eq Integer
-tests/resources/vcf/data/definitions.vcf vcf.header.info.AF.number eq A if tests/resources/vcf/data/definitions.vcf vcf.header.info.AF.present eq true
-tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.source eq VEP
-tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.version eq 110
+definitions.vcf vcf.header.info.DB.number eq 0
+definitions.vcf vcf.header.info.DB.type eq Flag
+definitions.vcf vcf.header.info.DB.description contains 'build 129'
+definitions.vcf vcf.header.info.CSQ.number eq '.'
+definitions.vcf vcf.header.info.DP.type ne Integer
+definitions.vcf vcf.header.format.AD.number eq R
+definitions.vcf vcf.header.format.AD.type eq Integer
+definitions.vcf vcf.header.info.AF.number eq A if definitions.vcf vcf.header.info.AF.present eq true
+definitions.vcf vcf.header.info.CSQ.source eq VEP
+definitions.vcf vcf.header.info.CSQ.version eq 110
 
 # Contigs, by ID (singular) and by 0-based position (plural)
-tests/resources/vcf/data/contigs.vcf vcf.header.contigs.count eq 4
-tests/resources/vcf/data/sample.vcf vcf.header.contigs.length eq 20000
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.present eq true
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr9.present eq false
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.length gte 248M
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd'
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.1.length eq 1000
-tests/resources/vcf/data/contigs.vcf vcf.header.contigs.0.id eq chr1
-tests/resources/vcf/data/contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11'
-tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr9.length gt 0 if tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr9.present eq true
+contigs.vcf vcf.header.contigs.count eq 4
+sample.vcf vcf.header.contigs.length eq 20000
+contigs.vcf vcf.header.contig.chr1.present eq true
+contigs.vcf vcf.header.contig.chr9.present eq false
+contigs.vcf vcf.header.contig.chr1.length gte 248M
+contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38
+contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd'
+contigs.vcf vcf.header.contig.1.length eq 1000
+contigs.vcf vcf.header.contigs.0.id eq chr1
+contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11'
+contigs.vcf vcf.header.contig.chr9.length gt 0 if contigs.vcf vcf.header.contig.chr9.present eq true

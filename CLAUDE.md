@@ -23,7 +23,7 @@ cargo test --test resources vcf::   # one integration target (resources, cli, en
 
 # Run
 cargo run -- assert "<file> <metric> <comparator> <value>"
-cargo run -- run tests/cli/data/assertions.txt
+(cd tests/resources && cargo run -- run ../cli/data/assertions.txt)   # fixture paths are relative
 cargo run -- suggest tests/resources/delimited/data/junctions.tsv   # writes junctions.tsv.assertions.txt beside it
 ```
 
@@ -268,9 +268,13 @@ needed and is handled automatically by `cargo test`). They mirror `src/` as four
 - `tests/engine/` — guards and negated comparators, with their assertion files in `tests/engine/data/`.
 - `tests/suggest/` — the `suggest` subcommand, using the family fixtures.
 
-Fixtures live with their family and other targets refer to them there, so a fixture exists once. Console output is
-verified with `insta` snapshots in a `snapshots/` directory beside each test source; review changes with
-`cargo insta review` (or update them with `INSTA_UPDATE=always cargo test`).
+Fixtures live with their family and other targets refer to them there, so a fixture exists once. Tests run the binary
+from a fixture directory so paths stay relative: `tests/common/mod.rs` (included by each target) provides
+`exec(dir, args)` and `bioassert(dir)`, each family module passes its `DATA` directory and names its own fixtures
+bare (`sample.vcf`, other families as `../../file/data/...`), and the `cli`, `engine` and `suggest` targets run from
+`FIXTURES` (`tests/resources`), naming fixtures `vcf/data/sample.vcf`. Assertion files use the same relative paths,
+so run one from that directory. Console output is verified with `insta` snapshots in a `snapshots/` directory beside
+each test source; review changes with `cargo insta review` (or update them with `INSTA_UPDATE=always cargo test`).
 
 ## Docker
 

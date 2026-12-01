@@ -3,26 +3,26 @@
 # fixtures are enough. Drives the run_compression_stdout snapshot.
 
 # file.compression (string label): one assertion per recognised format
-tests/resources/delimited/data/example.tsv file.compression eq none
-tests/resources/file/data/plain.txt.gz file.compression eq gzip
-tests/resources/bam/data/sample.bam file.compression eq bgzf
-tests/resources/file/data/plain.txt.bz2 file.compression eq bzip2
-tests/resources/file/data/plain.txt.xz file.compression eq xz
-tests/resources/file/data/plain.txt.zst file.compression eq zstd
-tests/resources/file/data/plain.zip file.compression eq zip
+../../delimited/data/example.tsv file.compression eq none
+plain.txt.gz file.compression eq gzip
+../../bam/data/sample.bam file.compression eq bgzf
+plain.txt.bz2 file.compression eq bzip2
+plain.txt.xz file.compression eq xz
+plain.txt.zst file.compression eq zstd
+plain.zip file.compression eq zip
 
 # string comparators on the label
-tests/resources/file/data/plain.txt.bz2 file.compression ne gzip
-tests/resources/file/data/plain.txt.xz file.compression starts x
-tests/resources/file/data/plain.txt.zst file.compression ends td
-tests/resources/file/data/plain.zip file.compression contains zi
-tests/resources/file/data/plain.txt.bz2 file.compression matches '^bz'
+plain.txt.bz2 file.compression ne gzip
+plain.txt.xz file.compression starts x
+plain.txt.zst file.compression ends td
+plain.zip file.compression contains zi
+plain.txt.bz2 file.compression matches '^bz'
 
 # file.compressed (boolean): true for every compressed format, false for plain text
-tests/resources/delimited/data/example.tsv file.compressed eq false
-tests/resources/file/data/plain.txt.gz file.compressed eq true
-tests/resources/bam/data/sample.bam file.compressed eq true
-tests/resources/file/data/plain.txt.bz2 file.compressed eq true
-tests/resources/file/data/plain.txt.xz file.compressed eq true
-tests/resources/file/data/plain.txt.zst file.compressed eq true
-tests/resources/file/data/plain.zip file.compressed eq true
+../../delimited/data/example.tsv file.compressed eq false
+plain.txt.gz file.compressed eq true
+../../bam/data/sample.bam file.compressed eq true
+plain.txt.bz2 file.compressed eq true
+plain.txt.xz file.compressed eq true
+plain.txt.zst file.compressed eq true
+plain.zip file.compressed eq true

@@ -2,42 +2,42 @@
 source: tests/resources/vcf/mod.rs
 expression: stdout(&output)
 ---
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.records.count eq 5, got 5
-PASS. Expected tests/resources/vcf/data/sample.vcf.gz vcf.records.count eq 5, got 5
-PASS. Expected tests/resources/vcf/data/sample.vcf.gz file.compression eq bgzf, got bgzf
-PASS. Expected tests/resources/vcf/data/header_only.vcf vcf.records.count eq 0, got 0
-PASS. Expected tests/resources/vcf/data/sites_only.vcf vcf.records.count eq 5, got 5
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.info.DP.present eq true, got true
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.info.AF.present eq true, got true
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.info.CSQ.present eq false, got false
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.info.dp.present eq false, got false
-PASS. Expected tests/resources/vcf/data/sample.vcf.gz vcf.header.format.GT.present eq true, got true
-PASS. Expected tests/resources/vcf/data/sample.vcf.gz vcf.header.format.AD.present eq true, got true
-PASS. Expected tests/resources/vcf/data/sample.vcf.gz vcf.header.format.PL.present eq false, got false
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.samples.count eq 2, got 2
-PASS. Expected tests/resources/vcf/data/sites_only.vcf vcf.header.samples.count eq 0, got 0
-PASS. Expected tests/resources/vcf/data/truncated.vcf.gz vcf.header.samples.count eq 2, got 2
-PASS. Expected tests/resources/vcf/data/malformed_record.vcf vcf.header.format.GT.present eq true, got true
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.records.count gt 0, got 5
-SKIP. Skipped (condition not met): tests/resources/vcf/data/sample.vcf vcf.header.info.CSQ.present eq true, got false
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.number eq 0, got 0
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.type eq Flag, got Flag
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.DB.description contains 'build 129', got dbSNP membership, build 129
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.number eq '.', got .
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.DP.type ne Integer, got String
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.format.AD.number eq R, got R
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.format.AD.type eq Integer, got Integer
-SKIP. Skipped (condition not met): tests/resources/vcf/data/definitions.vcf vcf.header.info.AF.present eq true, got false
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.source eq VEP, got VEP
-PASS. Expected tests/resources/vcf/data/definitions.vcf vcf.header.info.CSQ.version eq 110, got 110
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contigs.count eq 4, got 4
-PASS. Expected tests/resources/vcf/data/sample.vcf vcf.header.contigs.length eq 20000, got 20000
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.present eq true, got true
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr9.present eq false, got false
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.length gte 248M, got 248956422
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38, got GRCh38
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd', got 6aef897c3d6ff0c78aff06ac189178dd
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contig.1.length eq 1000, got 1000
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contigs.0.id eq chr1, got chr1
-PASS. Expected tests/resources/vcf/data/contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11', got NC_000001.11
-SKIP. Skipped (condition not met): tests/resources/vcf/data/contigs.vcf vcf.header.contig.chr9.present eq true, got false
+PASS. Expected sample.vcf vcf.records.count eq 5, got 5
+PASS. Expected sample.vcf.gz vcf.records.count eq 5, got 5
+PASS. Expected sample.vcf.gz file.compression eq bgzf, got bgzf
+PASS. Expected header_only.vcf vcf.records.count eq 0, got 0
+PASS. Expected sites_only.vcf vcf.records.count eq 5, got 5
+PASS. Expected sample.vcf vcf.header.info.DP.present eq true, got true
+PASS. Expected sample.vcf vcf.header.info.AF.present eq true, got true
+PASS. Expected sample.vcf vcf.header.info.CSQ.present eq false, got false
+PASS. Expected sample.vcf vcf.header.info.dp.present eq false, got false
+PASS. Expected sample.vcf.gz vcf.header.format.GT.present eq true, got true
+PASS. Expected sample.vcf.gz vcf.header.format.AD.present eq true, got true
+PASS. Expected sample.vcf.gz vcf.header.format.PL.present eq false, got false
+PASS. Expected sample.vcf vcf.header.samples.count eq 2, got 2
+PASS. Expected sites_only.vcf vcf.header.samples.count eq 0, got 0
+PASS. Expected truncated.vcf.gz vcf.header.samples.count eq 2, got 2
+PASS. Expected malformed_record.vcf vcf.header.format.GT.present eq true, got true
+PASS. Expected sample.vcf vcf.records.count gt 0, got 5
+SKIP. Skipped (condition not met): sample.vcf vcf.header.info.CSQ.present eq true, got false
+PASS. Expected definitions.vcf vcf.header.info.DB.number eq 0, got 0
+PASS. Expected definitions.vcf vcf.header.info.DB.type eq Flag, got Flag
+PASS. Expected definitions.vcf vcf.header.info.DB.description contains 'build 129', got dbSNP membership, build 129
+PASS. Expected definitions.vcf vcf.header.info.CSQ.number eq '.', got .
+PASS. Expected definitions.vcf vcf.header.info.DP.type ne Integer, got String
+PASS. Expected definitions.vcf vcf.header.format.AD.number eq R, got R
+PASS. Expected definitions.vcf vcf.header.format.AD.type eq Integer, got Integer
+SKIP. Skipped (condition not met): definitions.vcf vcf.header.info.AF.present eq true, got false
+PASS. Expected definitions.vcf vcf.header.info.CSQ.source eq VEP, got VEP
+PASS. Expected definitions.vcf vcf.header.info.CSQ.version eq 110, got 110
+PASS. Expected contigs.vcf vcf.header.contigs.count eq 4, got 4
+PASS. Expected sample.vcf vcf.header.contigs.length eq 20000, got 20000
+PASS. Expected contigs.vcf vcf.header.contig.chr1.present eq true, got true
+PASS. Expected contigs.vcf vcf.header.contig.chr9.present eq false, got false
+PASS. Expected contigs.vcf vcf.header.contig.chr1.length gte 248M, got 248956422
+PASS. Expected contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38, got GRCh38
+PASS. Expected contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd', got 6aef897c3d6ff0c78aff06ac189178dd
+PASS. Expected contigs.vcf vcf.header.contig.1.length eq 1000, got 1000
+PASS. Expected contigs.vcf vcf.header.contigs.0.id eq chr1, got chr1
+PASS. Expected contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11', got NC_000001.11
+SKIP. Skipped (condition not met): contigs.vcf vcf.header.contig.chr9.present eq true, got false

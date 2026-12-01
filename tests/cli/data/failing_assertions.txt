@@ -1,2 +1,2 @@
-tests/resources/file/data/empty_file.txt file.exists eq true
-tests/resources/file/data/empty_file.txt file.lines gt 999
+file/data/empty_file.txt file.exists eq true
+file/data/empty_file.txt file.lines gt 999

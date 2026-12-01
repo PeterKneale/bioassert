@@ -336,6 +336,6 @@ Existing snapshots are unaffected because no current fixture contains a guard.
    cargo run -- assert "tests/resources/delimited/data/missing.tsv tsv.columns.count eq 18 if tests/resources/delimited/data/missing.tsv file.exists eq true"   # SKIP, exit 0
    cargo run -- assert "tests/resources/delimited/data/present.tsv tsv.columns.count eq 99 if tests/resources/delimited/data/present.tsv file.exists eq true"   # FAIL, exit 1
    cargo run -- assert "tests/resources/delimited/data/x.tsv tsv.line.count gt 0 if tests/resources/delimited/data/missing.tsv file.size gt 0" # ERROR, exit 2
-   cargo run -- run tests/engine/data/conditional_assertions.txt                                # batch report
+   (cd tests/resources && cargo run -- run ../engine/data/conditional_assertions.txt)                                # batch report
    ```
 5. Confirm that a run whose assertions all pass or skip exits 0, and that a guard that errors yields exit 2.

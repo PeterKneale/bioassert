@@ -1,5 +1,5 @@
-# Exhaustive passing assertions covering every metric, using the family fixtures under tests/resources/.
-# Run with: cargo run -- run tests/cli/data/assertions.txt
+# Exhaustive passing assertions covering every metric, using the family fixtures. Paths are relative to
+# tests/resources, so run it from there: cd tests/resources && cargo run -- run ../cli/data/assertions.txt
 # This drives the run_all_passing_stdout snapshot, so every line here must PASS.
 #
 # Comparator rules exercised below:
@@ -11,82 +11,82 @@
 # ===========================================================================
 # file.exists (boolean)
 # ===========================================================================
-tests/resources/file/data/empty_file.txt file.exists eq true
-tests/resources/file/data/empty_file.txt file.exists ne false
-tests/resources/file/data/size_5B.txt file.exists eq true
-tests/resources/file/data/size_1K.txt file.exists eq true
+file/data/empty_file.txt file.exists eq true
+file/data/empty_file.txt file.exists ne false
+file/data/size_5B.txt file.exists eq true
+file/data/size_1K.txt file.exists eq true
 # a missing file reports false rather than erroring
-tests/resources/file/data/does_not_exist.txt file.exists eq false
-tests/resources/file/data/does_not_exist.txt file.exists ne true
+file/data/does_not_exist.txt file.exists eq false
+file/data/does_not_exist.txt file.exists ne true
 
 # ===========================================================================
 # file.empty (boolean)
 # ===========================================================================
-tests/resources/file/data/empty_file.txt file.empty eq true
-tests/resources/file/data/empty_file.txt file.empty ne false
-tests/resources/file/data/size_5B.txt file.empty eq false
-tests/resources/file/data/size_5B.txt file.empty ne true
-tests/resources/file/data/size_1K.txt file.empty eq false
+file/data/empty_file.txt file.empty eq true
+file/data/empty_file.txt file.empty ne false
+file/data/size_5B.txt file.empty eq false
+file/data/size_5B.txt file.empty ne true
+file/data/size_1K.txt file.empty eq false
 
 # ===========================================================================
 # file.size (bytes): eq, ne, lt, lte, gt, gte; units B/KB and lowercase
 # ===========================================================================
-tests/resources/file/data/empty_file.txt file.size eq 0B
-tests/resources/file/data/empty_file.txt file.size ne 1B
-tests/resources/file/data/empty_file.txt file.size lt 1B
-tests/resources/file/data/empty_file.txt file.size lte 0B
-tests/resources/file/data/empty_file.txt file.size gte 0B
-tests/resources/file/data/size_5B.txt file.size eq 5B
-tests/resources/file/data/size_5B.txt file.size eq 5b
-tests/resources/file/data/size_5B.txt file.size ne 4B
-tests/resources/file/data/size_5B.txt file.size lt 6B
-tests/resources/file/data/size_5B.txt file.size lte 5B
-tests/resources/file/data/size_5B.txt file.size gt 4B
-tests/resources/file/data/size_5B.txt file.size gte 5B
-tests/resources/file/data/size_1K.txt file.size eq 1024B
-tests/resources/file/data/size_1K.txt file.size eq 1KB
-tests/resources/file/data/size_1K.txt file.size eq 1kb
-tests/resources/file/data/size_1K.txt file.size ne 1023B
-tests/resources/file/data/size_1K.txt file.size lt 2KB
-tests/resources/file/data/size_1K.txt file.size lte 1KB
-tests/resources/file/data/size_1K.txt file.size gt 500B
-tests/resources/file/data/size_1K.txt file.size gte 1024B
+file/data/empty_file.txt file.size eq 0B
+file/data/empty_file.txt file.size ne 1B
+file/data/empty_file.txt file.size lt 1B
+file/data/empty_file.txt file.size lte 0B
+file/data/empty_file.txt file.size gte 0B
+file/data/size_5B.txt file.size eq 5B
+file/data/size_5B.txt file.size eq 5b
+file/data/size_5B.txt file.size ne 4B
+file/data/size_5B.txt file.size lt 6B
+file/data/size_5B.txt file.size lte 5B
+file/data/size_5B.txt file.size gt 4B
+file/data/size_5B.txt file.size gte 5B
+file/data/size_1K.txt file.size eq 1024B
+file/data/size_1K.txt file.size eq 1KB
+file/data/size_1K.txt file.size eq 1kb
+file/data/size_1K.txt file.size ne 1023B
+file/data/size_1K.txt file.size lt 2KB
+file/data/size_1K.txt file.size lte 1KB
+file/data/size_1K.txt file.size gt 500B
+file/data/size_1K.txt file.size gte 1024B
 
 # ===========================================================================
 # file.lines (integer): eq, ne, lt, lte, gt, gte
 # ===========================================================================
-tests/resources/file/data/empty_file.txt file.lines eq 0
-tests/resources/file/data/empty_file.txt file.lines ne 1
-tests/resources/file/data/empty_file.txt file.lines lt 1
-tests/resources/file/data/empty_file.txt file.lines lte 0
-tests/resources/file/data/empty_file.txt file.lines gte 0
+file/data/empty_file.txt file.lines eq 0
+file/data/empty_file.txt file.lines ne 1
+file/data/empty_file.txt file.lines lt 1
+file/data/empty_file.txt file.lines lte 0
+file/data/empty_file.txt file.lines gte 0
 # size_5B.txt is "hello" with no trailing newline, so it counts as one line
-tests/resources/file/data/size_5B.txt file.lines eq 1
-tests/resources/file/data/size_5B.txt file.lines gt 0
-tests/resources/file/data/lines_1.txt file.lines eq 1
-tests/resources/file/data/lines_10.txt file.lines eq 10
-tests/resources/file/data/lines_10.txt file.lines ne 9
-tests/resources/file/data/lines_10.txt file.lines lt 11
-tests/resources/file/data/lines_10.txt file.lines lte 10
-tests/resources/file/data/lines_10.txt file.lines gt 9
-tests/resources/file/data/lines_10.txt file.lines gte 10
-tests/resources/file/data/lines_100.txt file.lines eq 100
-tests/resources/file/data/lines_100.txt file.lines lt 101
-tests/resources/file/data/lines_100.txt file.lines gt 99
+file/data/size_5B.txt file.lines eq 1
+file/data/size_5B.txt file.lines gt 0
+file/data/lines_1.txt file.lines eq 1
+file/data/lines_10.txt file.lines eq 10
+file/data/lines_10.txt file.lines ne 9
+file/data/lines_10.txt file.lines lt 11
+file/data/lines_10.txt file.lines lte 10
+file/data/lines_10.txt file.lines gt 9
+file/data/lines_10.txt file.lines gte 10
+file/data/lines_100.txt file.lines eq 100
+file/data/lines_100.txt file.lines lt 101
+file/data/lines_100.txt file.lines gt 99
 
 # ===========================================================================
 # file.contents (whole body as a string): eq, ne, starts, ends, contains, matches
 # size_5B.txt is the 5 bytes "hello" with no trailing newline
 # ===========================================================================
-tests/resources/file/data/size_5B.txt file.contents eq hello
-tests/resources/file/data/size_5B.txt file.contents ne world
-tests/resources/file/data/size_5B.txt file.contents starts he
-tests/resources/file/data/size_5B.txt file.contents ends lo
-tests/resources/file/data/size_5B.txt file.contents contains ell
-tests/resources/file/data/size_5B.txt file.contents matches '^h.*o$'
+file/data/size_5B.txt file.contents eq hello
+file/data/size_5B.txt file.contents ne world
+file/data/size_5B.txt file.contents starts he
+file/data/size_5B.txt file.contents ends lo
+file/data/size_5B.txt file.contents contains ell
+file/data/size_5B.txt file.contents matches '^h.*o$'
 # clean_log.txt is a multi-line log with no Exception/ERROR/FATAL
-tests/resources/file/data/clean_log.txt file.contents contains completed
-tests/resources/file/data/clean_log.txt file.contents matches Trimmomatic
+file/data/clean_log.txt file.contents contains completed
+file/data/clean_log.txt file.contents matches Trimmomatic
 
 # ===========================================================================
 # file.compression (string label) and file.compressed (boolean)
@@ -94,98 +94,98 @@ tests/resources/file/data/clean_log.txt file.contents matches Trimmomatic
 # sample.bam is bgzf (block-gzip), plain.txt.gz is plain gzip, text files are none.
 # ===========================================================================
 # file.compression (string): eq, ne, starts, ends, contains, matches
-tests/resources/bam/data/sample.bam file.compression eq bgzf
-tests/resources/bam/data/sample.bam file.compression ne gzip
-tests/resources/bam/data/sample.bam file.compression starts bg
-tests/resources/bam/data/sample.bam file.compression ends zf
-tests/resources/bam/data/sample.bam file.compression contains gz
-tests/resources/bam/data/sample.bam file.compression matches '^b.*f$'
-tests/resources/file/data/plain.txt.gz file.compression eq gzip
-tests/resources/file/data/plain.txt.gz file.compression ne bgzf
-tests/resources/file/data/empty_file.txt file.compression eq none
-tests/resources/delimited/data/example.csv file.compression eq none
+bam/data/sample.bam file.compression eq bgzf
+bam/data/sample.bam file.compression ne gzip
+bam/data/sample.bam file.compression starts bg
+bam/data/sample.bam file.compression ends zf
+bam/data/sample.bam file.compression contains gz
+bam/data/sample.bam file.compression matches '^b.*f$'
+file/data/plain.txt.gz file.compression eq gzip
+file/data/plain.txt.gz file.compression ne bgzf
+file/data/empty_file.txt file.compression eq none
+delimited/data/example.csv file.compression eq none
 # file.compressed (boolean): eq, ne
-tests/resources/bam/data/sample.bam file.compressed eq true
-tests/resources/bam/data/sample.bam file.compressed ne false
-tests/resources/file/data/plain.txt.gz file.compressed eq true
-tests/resources/file/data/empty_file.txt file.compressed eq false
-tests/resources/delimited/data/example.csv file.compressed ne true
+bam/data/sample.bam file.compressed eq true
+bam/data/sample.bam file.compressed ne false
+file/data/plain.txt.gz file.compressed eq true
+file/data/empty_file.txt file.compressed eq false
+delimited/data/example.csv file.compressed ne true
 
 # ===========================================================================
 # csv (comma): columns.count, lines.count, cell (line.N.column.M)
 # ===========================================================================
-tests/resources/delimited/data/example.csv csv.columns.count eq 3
-tests/resources/delimited/data/example.csv csv.columns.count ne 2
-tests/resources/delimited/data/example.csv csv.columns.count gt 2
-tests/resources/delimited/data/example.csv csv.columns.count gte 3
-tests/resources/delimited/data/example.csv csv.columns.count lt 4
-tests/resources/delimited/data/example.csv csv.columns.count lte 3
-tests/resources/delimited/data/example.csv csv.lines.count eq 3
-tests/resources/delimited/data/example.csv csv.lines.count ne 2
-tests/resources/delimited/data/example.csv csv.lines.count gt 2
-tests/resources/delimited/data/example.csv csv.lines.count gte 3
-tests/resources/delimited/data/example.csv csv.lines.count lt 4
-tests/resources/delimited/data/example.csv csv.lines.count lte 3
-tests/resources/delimited/data/example.csv csv.line.1.column.1 eq name
-tests/resources/delimited/data/example.csv csv.line.1.column.2 eq age
-tests/resources/delimited/data/example.csv csv.line.1.column.3 eq city
-tests/resources/delimited/data/example.csv csv.line.2.column.1 eq Alice
-tests/resources/delimited/data/example.csv csv.line.2.column.2 eq 30
-tests/resources/delimited/data/example.csv csv.line.2.column.3 eq "New York"
-tests/resources/delimited/data/example.csv csv.line.3.column.1 eq Bob
-tests/resources/delimited/data/example.csv csv.line.3.column.3 eq "Los Angeles"
-tests/resources/delimited/data/example.csv csv.line.2.column.1 ne Bob
-tests/resources/delimited/data/example.csv csv.line.2.column.1 starts A
-tests/resources/delimited/data/example.csv csv.line.2.column.1 ends e
-tests/resources/delimited/data/example.csv csv.line.2.column.1 contains lic
-tests/resources/delimited/data/example.csv csv.line.2.column.1 matches '^A.*e$'
-tests/resources/delimited/data/example.csv csv.line.3.column.3 contains Angeles
+delimited/data/example.csv csv.columns.count eq 3
+delimited/data/example.csv csv.columns.count ne 2
+delimited/data/example.csv csv.columns.count gt 2
+delimited/data/example.csv csv.columns.count gte 3
+delimited/data/example.csv csv.columns.count lt 4
+delimited/data/example.csv csv.columns.count lte 3
+delimited/data/example.csv csv.lines.count eq 3
+delimited/data/example.csv csv.lines.count ne 2
+delimited/data/example.csv csv.lines.count gt 2
+delimited/data/example.csv csv.lines.count gte 3
+delimited/data/example.csv csv.lines.count lt 4
+delimited/data/example.csv csv.lines.count lte 3
+delimited/data/example.csv csv.line.1.column.1 eq name
+delimited/data/example.csv csv.line.1.column.2 eq age
+delimited/data/example.csv csv.line.1.column.3 eq city
+delimited/data/example.csv csv.line.2.column.1 eq Alice
+delimited/data/example.csv csv.line.2.column.2 eq 30
+delimited/data/example.csv csv.line.2.column.3 eq "New York"
+delimited/data/example.csv csv.line.3.column.1 eq Bob
+delimited/data/example.csv csv.line.3.column.3 eq "Los Angeles"
+delimited/data/example.csv csv.line.2.column.1 ne Bob
+delimited/data/example.csv csv.line.2.column.1 starts A
+delimited/data/example.csv csv.line.2.column.1 ends e
+delimited/data/example.csv csv.line.2.column.1 contains lic
+delimited/data/example.csv csv.line.2.column.1 matches '^A.*e$'
+delimited/data/example.csv csv.line.3.column.3 contains Angeles
 
 # ===========================================================================
 # tsv (tab): columns.count, lines.count, cell
 # ===========================================================================
-tests/resources/delimited/data/example.tsv tsv.columns.count eq 3
-tests/resources/delimited/data/example.tsv tsv.columns.count ne 2
-tests/resources/delimited/data/example.tsv tsv.columns.count gt 2
-tests/resources/delimited/data/example.tsv tsv.columns.count gte 3
-tests/resources/delimited/data/example.tsv tsv.columns.count lt 4
-tests/resources/delimited/data/example.tsv tsv.columns.count lte 3
-tests/resources/delimited/data/example.tsv tsv.lines.count eq 3
-tests/resources/delimited/data/example.tsv tsv.lines.count gt 2
-tests/resources/delimited/data/example.tsv tsv.lines.count lt 4
-tests/resources/delimited/data/example.tsv tsv.line.1.column.1 eq name
-tests/resources/delimited/data/example.tsv tsv.line.1.column.2 eq age
-tests/resources/delimited/data/example.tsv tsv.line.1.column.3 eq city
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 eq Alice
-tests/resources/delimited/data/example.tsv tsv.line.3.column.3 eq "Los Angeles"
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 ne Bob
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 starts A
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 contains lic
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 ends e
-tests/resources/delimited/data/example.tsv tsv.line.2.column.1 matches '^A.*e$'
+delimited/data/example.tsv tsv.columns.count eq 3
+delimited/data/example.tsv tsv.columns.count ne 2
+delimited/data/example.tsv tsv.columns.count gt 2
+delimited/data/example.tsv tsv.columns.count gte 3
+delimited/data/example.tsv tsv.columns.count lt 4
+delimited/data/example.tsv tsv.columns.count lte 3
+delimited/data/example.tsv tsv.lines.count eq 3
+delimited/data/example.tsv tsv.lines.count gt 2
+delimited/data/example.tsv tsv.lines.count lt 4
+delimited/data/example.tsv tsv.line.1.column.1 eq name
+delimited/data/example.tsv tsv.line.1.column.2 eq age
+delimited/data/example.tsv tsv.line.1.column.3 eq city
+delimited/data/example.tsv tsv.line.2.column.1 eq Alice
+delimited/data/example.tsv tsv.line.3.column.3 eq "Los Angeles"
+delimited/data/example.tsv tsv.line.2.column.1 ne Bob
+delimited/data/example.tsv tsv.line.2.column.1 starts A
+delimited/data/example.tsv tsv.line.2.column.1 contains lic
+delimited/data/example.tsv tsv.line.2.column.1 ends e
+delimited/data/example.tsv tsv.line.2.column.1 matches '^A.*e$'
 
 # ===========================================================================
 # psv (pipe): columns.count, lines.count, cell
 # ===========================================================================
-tests/resources/delimited/data/example.psv psv.columns.count eq 3
-tests/resources/delimited/data/example.psv psv.columns.count ne 2
-tests/resources/delimited/data/example.psv psv.columns.count gt 2
-tests/resources/delimited/data/example.psv psv.columns.count gte 3
-tests/resources/delimited/data/example.psv psv.columns.count lt 4
-tests/resources/delimited/data/example.psv psv.columns.count lte 3
-tests/resources/delimited/data/example.psv psv.lines.count eq 3
-tests/resources/delimited/data/example.psv psv.lines.count gt 2
-tests/resources/delimited/data/example.psv psv.lines.count lt 4
-tests/resources/delimited/data/example.psv psv.line.1.column.1 eq name
-tests/resources/delimited/data/example.psv psv.line.1.column.2 eq age
-tests/resources/delimited/data/example.psv psv.line.1.column.3 eq city
-tests/resources/delimited/data/example.psv psv.line.2.column.1 eq Alice
-tests/resources/delimited/data/example.psv psv.line.3.column.3 eq "Los Angeles"
-tests/resources/delimited/data/example.psv psv.line.2.column.1 ne Bob
-tests/resources/delimited/data/example.psv psv.line.2.column.1 starts A
-tests/resources/delimited/data/example.psv psv.line.2.column.1 contains lic
-tests/resources/delimited/data/example.psv psv.line.2.column.1 ends e
-tests/resources/delimited/data/example.psv psv.line.2.column.1 matches '^A.*e$'
+delimited/data/example.psv psv.columns.count eq 3
+delimited/data/example.psv psv.columns.count ne 2
+delimited/data/example.psv psv.columns.count gt 2
+delimited/data/example.psv psv.columns.count gte 3
+delimited/data/example.psv psv.columns.count lt 4
+delimited/data/example.psv psv.columns.count lte 3
+delimited/data/example.psv psv.lines.count eq 3
+delimited/data/example.psv psv.lines.count gt 2
+delimited/data/example.psv psv.lines.count lt 4
+delimited/data/example.psv psv.line.1.column.1 eq name
+delimited/data/example.psv psv.line.1.column.2 eq age
+delimited/data/example.psv psv.line.1.column.3 eq city
+delimited/data/example.psv psv.line.2.column.1 eq Alice
+delimited/data/example.psv psv.line.3.column.3 eq "Los Angeles"
+delimited/data/example.psv psv.line.2.column.1 ne Bob
+delimited/data/example.psv psv.line.2.column.1 starts A
+delimited/data/example.psv psv.line.2.column.1 contains lic
+delimited/data/example.psv psv.line.2.column.1 ends e
+delimited/data/example.psv psv.line.2.column.1 matches '^A.*e$'
 
 # ===========================================================================
 # whole-column: column.<n>.all (every line) and column.<n>.data.all (skip header)
@@ -193,153 +193,153 @@ tests/resources/delimited/data/example.psv psv.line.2.column.1 matches '^A.*e$'
 # ===========================================================================
 
 # example files: data rows only, across csv/tsv/psv
-tests/resources/delimited/data/example.csv csv.column.2.data.all matches '^[0-9]+$'
-tests/resources/delimited/data/example.csv csv.column.1.data.all matches '^[A-Z][a-z]+$'
-tests/resources/delimited/data/example.csv csv.column.1.all matches '^[A-Za-z]+$'
-tests/resources/delimited/data/example.tsv tsv.column.2.data.all matches '^[0-9]+$'
-tests/resources/delimited/data/example.tsv tsv.column.1.all matches '^[A-Za-z]+$'
-tests/resources/delimited/data/example.psv psv.column.2.data.all matches '^[0-9]+$'
-tests/resources/delimited/data/example.psv psv.column.1.all matches '^[A-Za-z]+$'
+delimited/data/example.csv csv.column.2.data.all matches '^[0-9]+$'
+delimited/data/example.csv csv.column.1.data.all matches '^[A-Z][a-z]+$'
+delimited/data/example.csv csv.column.1.all matches '^[A-Za-z]+$'
+delimited/data/example.tsv tsv.column.2.data.all matches '^[0-9]+$'
+delimited/data/example.tsv tsv.column.1.all matches '^[A-Za-z]+$'
+delimited/data/example.psv psv.column.2.data.all matches '^[0-9]+$'
+delimited/data/example.psv psv.column.1.all matches '^[A-Za-z]+$'
 
 # junctions.tsv: a richer BED-like fixture, exercising every string comparator
-tests/resources/delimited/data/junctions.tsv tsv.column.6.data.all matches '^[+-]$'
-tests/resources/delimited/data/junctions.tsv tsv.column.1.data.all matches '^chr[0-9]+$'
-tests/resources/delimited/data/junctions.tsv tsv.column.1.data.all starts chr
-tests/resources/delimited/data/junctions.tsv tsv.column.4.data.all contains JUNC
-tests/resources/delimited/data/junctions.tsv tsv.column.4.data.all ne chrom
-tests/resources/delimited/data/junctions.tsv tsv.column.10.data.all eq 2
-tests/resources/delimited/data/junctions.tsv tsv.column.10.data.all ends 2
-tests/resources/delimited/data/junctions.tsv tsv.column.12.data.all matches '^[01]$'
-tests/resources/delimited/data/junctions.tsv tsv.column.1.all matches chr
+delimited/data/junctions.tsv tsv.column.6.data.all matches '^[+-]$'
+delimited/data/junctions.tsv tsv.column.1.data.all matches '^chr[0-9]+$'
+delimited/data/junctions.tsv tsv.column.1.data.all starts chr
+delimited/data/junctions.tsv tsv.column.4.data.all contains JUNC
+delimited/data/junctions.tsv tsv.column.4.data.all ne chrom
+delimited/data/junctions.tsv tsv.column.10.data.all eq 2
+delimited/data/junctions.tsv tsv.column.10.data.all ends 2
+delimited/data/junctions.tsv tsv.column.12.data.all matches '^[01]$'
+delimited/data/junctions.tsv tsv.column.1.all matches chr
 
 # ===========================================================================
-# bam.header.* against tests/resources/bam/data/sample.bam
+# bam.header.* against bam/data/sample.bam
 # Regenerate the fixture with: cargo run --example gen_sample_bam
 # ===========================================================================
 
 # Counts: rg, sq, pg
-tests/resources/bam/data/sample.bam bam.header.rg.count eq 2
-tests/resources/bam/data/sample.bam bam.header.rg.count ne 0
-tests/resources/bam/data/sample.bam bam.header.rg.count gt 1
-tests/resources/bam/data/sample.bam bam.header.rg.count gte 1
-tests/resources/bam/data/sample.bam bam.header.rg.count lt 3
-tests/resources/bam/data/sample.bam bam.header.rg.count lte 2
-tests/resources/bam/data/sample.bam bam.header.sq.count eq 1
-tests/resources/bam/data/sample.bam bam.header.sq.count gte 1
-tests/resources/bam/data/sample.bam bam.header.sq.count lt 2
-tests/resources/bam/data/sample.bam bam.header.pg.count eq 2
-tests/resources/bam/data/sample.bam bam.header.pg.count ne 0
+bam/data/sample.bam bam.header.rg.count eq 2
+bam/data/sample.bam bam.header.rg.count ne 0
+bam/data/sample.bam bam.header.rg.count gt 1
+bam/data/sample.bam bam.header.rg.count gte 1
+bam/data/sample.bam bam.header.rg.count lt 3
+bam/data/sample.bam bam.header.rg.count lte 2
+bam/data/sample.bam bam.header.sq.count eq 1
+bam/data/sample.bam bam.header.sq.count gte 1
+bam/data/sample.bam bam.header.sq.count lt 2
+bam/data/sample.bam bam.header.pg.count eq 2
+bam/data/sample.bam bam.header.pg.count ne 0
 # the pg segment is case-insensitive (@PG is uppercase in the file)
-tests/resources/bam/data/sample.bam bam.header.PG.count eq 2
+bam/data/sample.bam bam.header.PG.count eq 2
 
 # Read-group tag values (dots, dashes, and colons must be quoted)
-tests/resources/bam/data/sample.bam bam.header.rg.0.id eq 'H0164.1'
-tests/resources/bam/data/sample.bam bam.header.rg.1.id eq 'H0164.2'
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm eq NA12878
-tests/resources/bam/data/sample.bam bam.header.rg.1.sm eq NA12878
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm ne NA12891
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm starts NA
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm ends 878
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm contains 128
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm matches '^NA[0-9]+$'
-tests/resources/bam/data/sample.bam bam.header.rg.0.pl eq ILLUMINA
-tests/resources/bam/data/sample.bam bam.header.rg.0.pl contains LUM
-tests/resources/bam/data/sample.bam bam.header.rg.0.pl matches '^ILL.*A$'
-tests/resources/bam/data/sample.bam bam.header.rg.0.lb eq 'Solexa-272222'
-tests/resources/bam/data/sample.bam bam.header.rg.0.lb starts Solexa
-tests/resources/bam/data/sample.bam bam.header.rg.0.pu eq 'H0164ALXX140820.1'
-tests/resources/bam/data/sample.bam bam.header.rg.0.pu ends '.1'
-tests/resources/bam/data/sample.bam bam.header.rg.1.pu eq 'H0164ALXX140820.2'
+bam/data/sample.bam bam.header.rg.0.id eq 'H0164.1'
+bam/data/sample.bam bam.header.rg.1.id eq 'H0164.2'
+bam/data/sample.bam bam.header.rg.0.sm eq NA12878
+bam/data/sample.bam bam.header.rg.1.sm eq NA12878
+bam/data/sample.bam bam.header.rg.0.sm ne NA12891
+bam/data/sample.bam bam.header.rg.0.sm starts NA
+bam/data/sample.bam bam.header.rg.0.sm ends 878
+bam/data/sample.bam bam.header.rg.0.sm contains 128
+bam/data/sample.bam bam.header.rg.0.sm matches '^NA[0-9]+$'
+bam/data/sample.bam bam.header.rg.0.pl eq ILLUMINA
+bam/data/sample.bam bam.header.rg.0.pl contains LUM
+bam/data/sample.bam bam.header.rg.0.pl matches '^ILL.*A$'
+bam/data/sample.bam bam.header.rg.0.lb eq 'Solexa-272222'
+bam/data/sample.bam bam.header.rg.0.lb starts Solexa
+bam/data/sample.bam bam.header.rg.0.pu eq 'H0164ALXX140820.1'
+bam/data/sample.bam bam.header.rg.0.pu ends '.1'
+bam/data/sample.bam bam.header.rg.1.pu eq 'H0164ALXX140820.2'
 
 # Presence (never errors on absence)
-tests/resources/bam/data/sample.bam bam.header.rg.0.present eq true
-tests/resources/bam/data/sample.bam bam.header.rg.1.present eq true
-tests/resources/bam/data/sample.bam bam.header.rg.2.present eq false
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm.present eq true
-tests/resources/bam/data/sample.bam bam.header.rg.0.pu.present eq true
-tests/resources/bam/data/sample.bam bam.header.rg.0.dt.present eq false
-tests/resources/bam/data/sample.bam bam.header.rg.0.cn.present eq false
+bam/data/sample.bam bam.header.rg.0.present eq true
+bam/data/sample.bam bam.header.rg.1.present eq true
+bam/data/sample.bam bam.header.rg.2.present eq false
+bam/data/sample.bam bam.header.rg.0.sm.present eq true
+bam/data/sample.bam bam.header.rg.0.pu.present eq true
+bam/data/sample.bam bam.header.rg.0.dt.present eq false
+bam/data/sample.bam bam.header.rg.0.cn.present eq false
 
 # Program tag values (@PG); the pg segment and its tags are case-insensitive
-tests/resources/bam/data/sample.bam bam.header.pg.0.id eq bwa
-tests/resources/bam/data/sample.bam bam.header.pg.0.pn eq bwa
-tests/resources/bam/data/sample.bam bam.header.pg.0.vn eq '0.7.17'
-tests/resources/bam/data/sample.bam bam.header.pg.0.cl eq 'bwa mem ref.fa reads.fq'
-tests/resources/bam/data/sample.bam bam.header.pg.0.cl starts 'bwa mem'
-tests/resources/bam/data/sample.bam bam.header.pg.0.cl contains 'ref.fa'
-tests/resources/bam/data/sample.bam bam.header.pg.1.id eq samtools
-tests/resources/bam/data/sample.bam bam.header.pg.1.pp eq bwa
-tests/resources/bam/data/sample.bam bam.header.pg.1.PP eq bwa
-tests/resources/bam/data/sample.bam bam.header.pg.1.vn eq '1.17'
-tests/resources/bam/data/sample.bam bam.header.pg.1.cl eq 'samtools sort'
+bam/data/sample.bam bam.header.pg.0.id eq bwa
+bam/data/sample.bam bam.header.pg.0.pn eq bwa
+bam/data/sample.bam bam.header.pg.0.vn eq '0.7.17'
+bam/data/sample.bam bam.header.pg.0.cl eq 'bwa mem ref.fa reads.fq'
+bam/data/sample.bam bam.header.pg.0.cl starts 'bwa mem'
+bam/data/sample.bam bam.header.pg.0.cl contains 'ref.fa'
+bam/data/sample.bam bam.header.pg.1.id eq samtools
+bam/data/sample.bam bam.header.pg.1.pp eq bwa
+bam/data/sample.bam bam.header.pg.1.PP eq bwa
+bam/data/sample.bam bam.header.pg.1.vn eq '1.17'
+bam/data/sample.bam bam.header.pg.1.cl eq 'samtools sort'
 
 # Program presence (never errors on absence)
-tests/resources/bam/data/sample.bam bam.header.pg.0.present eq true
-tests/resources/bam/data/sample.bam bam.header.pg.1.present eq true
-tests/resources/bam/data/sample.bam bam.header.pg.2.present eq false
-tests/resources/bam/data/sample.bam bam.header.pg.0.pp.present eq false
-tests/resources/bam/data/sample.bam bam.header.pg.1.pp.present eq true
+bam/data/sample.bam bam.header.pg.0.present eq true
+bam/data/sample.bam bam.header.pg.1.present eq true
+bam/data/sample.bam bam.header.pg.2.present eq false
+bam/data/sample.bam bam.header.pg.0.pp.present eq false
+bam/data/sample.bam bam.header.pg.1.pp.present eq true
 
 # Header line (@HD)
-tests/resources/bam/data/sample.bam bam.header.hd.vn eq '1.6'
-tests/resources/bam/data/sample.bam bam.header.hd.so eq coordinate
-tests/resources/bam/data/sample.bam bam.header.hd.so ne queryname
+bam/data/sample.bam bam.header.hd.vn eq '1.6'
+bam/data/sample.bam bam.header.hd.so eq coordinate
+bam/data/sample.bam bam.header.hd.so ne queryname
 
 # ===========================================================================
-# fasta.* against tests/resources/fasta/data/sample.fasta and tests/resources/fasta/data/empty.fasta
+# fasta.* against fasta/data/sample.fasta and fasta/data/empty.fasta
 # ===========================================================================
 
 # Counts and total length
-tests/resources/fasta/data/sample.fasta fasta.seq.count eq 3
-tests/resources/fasta/data/sample.fasta fasta.seq.count ne 0
-tests/resources/fasta/data/sample.fasta fasta.seq.count gt 0
-tests/resources/fasta/data/sample.fasta fasta.seq.count gte 1
-tests/resources/fasta/data/sample.fasta fasta.seq.count lt 10
-tests/resources/fasta/data/sample.fasta fasta.seq.count lte 3
-tests/resources/fasta/data/sample.fasta fasta.length eq 42
-tests/resources/fasta/data/sample.fasta fasta.length ne 0
-tests/resources/fasta/data/sample.fasta fasta.length gt 41
-tests/resources/fasta/data/sample.fasta fasta.length gte 40
-tests/resources/fasta/data/sample.fasta fasta.length lt 43
-tests/resources/fasta/data/sample.fasta fasta.length lte 42
+fasta/data/sample.fasta fasta.seq.count eq 3
+fasta/data/sample.fasta fasta.seq.count ne 0
+fasta/data/sample.fasta fasta.seq.count gt 0
+fasta/data/sample.fasta fasta.seq.count gte 1
+fasta/data/sample.fasta fasta.seq.count lt 10
+fasta/data/sample.fasta fasta.seq.count lte 3
+fasta/data/sample.fasta fasta.length eq 42
+fasta/data/sample.fasta fasta.length ne 0
+fasta/data/sample.fasta fasta.length gt 41
+fasta/data/sample.fasta fasta.length gte 40
+fasta/data/sample.fasta fasta.length lt 43
+fasta/data/sample.fasta fasta.length lte 42
 
 # Names and descriptions (dots, dashes, colons, and spaces must be quoted)
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name eq chr1
-tests/resources/fasta/data/sample.fasta fasta.seq.1.name eq chr2
-tests/resources/fasta/data/sample.fasta fasta.seq.2.name eq 'NC_000001.11'
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name ne chr2
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name starts ch
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name ends 1
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name contains chr
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name matches '^chr[0-9]+$'
-tests/resources/fasta/data/sample.fasta fasta.seq.2.name matches '^NC_[0-9]+\.[0-9]+$'
-tests/resources/fasta/data/sample.fasta fasta.seq.0.description eq 'Homo sapiens chromosome 1'
-tests/resources/fasta/data/sample.fasta fasta.seq.0.description starts Homo
-tests/resources/fasta/data/sample.fasta fasta.seq.0.description contains sapiens
-tests/resources/fasta/data/sample.fasta fasta.seq.2.description eq 'alternate assembly'
+fasta/data/sample.fasta fasta.seq.0.name eq chr1
+fasta/data/sample.fasta fasta.seq.1.name eq chr2
+fasta/data/sample.fasta fasta.seq.2.name eq 'NC_000001.11'
+fasta/data/sample.fasta fasta.seq.0.name ne chr2
+fasta/data/sample.fasta fasta.seq.0.name starts ch
+fasta/data/sample.fasta fasta.seq.0.name ends 1
+fasta/data/sample.fasta fasta.seq.0.name contains chr
+fasta/data/sample.fasta fasta.seq.0.name matches '^chr[0-9]+$'
+fasta/data/sample.fasta fasta.seq.2.name matches '^NC_[0-9]+\.[0-9]+$'
+fasta/data/sample.fasta fasta.seq.0.description eq 'Homo sapiens chromosome 1'
+fasta/data/sample.fasta fasta.seq.0.description starts Homo
+fasta/data/sample.fasta fasta.seq.0.description contains sapiens
+fasta/data/sample.fasta fasta.seq.2.description eq 'alternate assembly'
 
 # Per-record length
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length eq 28
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length ne 0
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length gt 27
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length gte 20
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length lt 29
-tests/resources/fasta/data/sample.fasta fasta.seq.0.length lte 28
-tests/resources/fasta/data/sample.fasta fasta.seq.1.length eq 10
-tests/resources/fasta/data/sample.fasta fasta.seq.2.length eq 4
+fasta/data/sample.fasta fasta.seq.0.length eq 28
+fasta/data/sample.fasta fasta.seq.0.length ne 0
+fasta/data/sample.fasta fasta.seq.0.length gt 27
+fasta/data/sample.fasta fasta.seq.0.length gte 20
+fasta/data/sample.fasta fasta.seq.0.length lt 29
+fasta/data/sample.fasta fasta.seq.0.length lte 28
+fasta/data/sample.fasta fasta.seq.1.length eq 10
+fasta/data/sample.fasta fasta.seq.2.length eq 4
 
 # Presence (never errors on absence)
-tests/resources/fasta/data/sample.fasta fasta.seq.0.present eq true
-tests/resources/fasta/data/sample.fasta fasta.seq.2.present eq true
-tests/resources/fasta/data/sample.fasta fasta.seq.3.present eq false
-tests/resources/fasta/data/sample.fasta fasta.seq.0.description.present eq true
-tests/resources/fasta/data/sample.fasta fasta.seq.1.description.present eq false
+fasta/data/sample.fasta fasta.seq.0.present eq true
+fasta/data/sample.fasta fasta.seq.2.present eq true
+fasta/data/sample.fasta fasta.seq.3.present eq false
+fasta/data/sample.fasta fasta.seq.0.description.present eq true
+fasta/data/sample.fasta fasta.seq.1.description.present eq false
 
 # Empty FASTA: zero records, zero bases
-tests/resources/fasta/data/empty.fasta fasta.seq.count eq 0
-tests/resources/fasta/data/empty.fasta fasta.seq.count lt 1
-tests/resources/fasta/data/empty.fasta fasta.seq.count lte 0
-tests/resources/fasta/data/empty.fasta fasta.length eq 0
+fasta/data/empty.fasta fasta.seq.count eq 0
+fasta/data/empty.fasta fasta.seq.count lt 1
+fasta/data/empty.fasta fasta.seq.count lte 0
+fasta/data/empty.fasta fasta.length eq 0
 
 # ===========================================================================
 # text.* inline literal resource: value (string), length (numeric).
@@ -375,39 +375,39 @@ tests/resources/fasta/data/empty.fasta fasta.length eq 0
 # ===========================================================================
 
 # string negation (the four predicates that otherwise have no opposite)
-tests/resources/file/data/size_5B.txt file.contents not contains xyz
-tests/resources/file/data/size_5B.txt file.contents not starts zz
-tests/resources/file/data/size_5B.txt file.contents not ends zz
-tests/resources/file/data/size_5B.txt file.contents not matches '^z'
-tests/resources/file/data/clean_log.txt file.contents not contains 'Exception'
-tests/resources/file/data/clean_log.txt file.contents not matches 'ERROR|FATAL'
+file/data/size_5B.txt file.contents not contains xyz
+file/data/size_5B.txt file.contents not starts zz
+file/data/size_5B.txt file.contents not ends zz
+file/data/size_5B.txt file.contents not matches '^z'
+file/data/clean_log.txt file.contents not contains 'Exception'
+file/data/clean_log.txt file.contents not matches 'ERROR|FATAL'
 
 # string negation on a delimited cell
-tests/resources/delimited/data/example.csv csv.line.2.column.1 not eq Bob
-tests/resources/delimited/data/example.csv csv.line.2.column.1 not starts B
-tests/resources/delimited/data/example.csv csv.line.2.column.1 not contains xyz
+delimited/data/example.csv csv.line.2.column.1 not eq Bob
+delimited/data/example.csv csv.line.2.column.1 not starts B
+delimited/data/example.csv csv.line.2.column.1 not contains xyz
 
 # whole-column "none" semantics: negation applied per cell
 # strand cells are + or -, so no data cell contains N
-tests/resources/delimited/data/junctions.tsv tsv.column.6.data.all not contains N
+delimited/data/junctions.tsv tsv.column.6.data.all not contains N
 # names are JUNC1..3, so no data cell starts with GENE
-tests/resources/delimited/data/junctions.tsv tsv.column.4.data.all not starts GENE
+delimited/data/junctions.tsv tsv.column.4.data.all not starts GENE
 
 # numeric negation is redundant but accepted (not gt == lte)
-tests/resources/file/data/size_5B.txt file.size not gt 1MB
-tests/resources/file/data/lines_10.txt file.lines not lt 10
+file/data/size_5B.txt file.size not gt 1MB
+file/data/lines_10.txt file.lines not lt 10
 
 # boolean negation
-tests/resources/file/data/empty_file.txt file.exists not eq false
+file/data/empty_file.txt file.exists not eq false
 
 # compression negation: the label is a string, compressed is a boolean
-tests/resources/bam/data/sample.bam file.compression not eq gzip
-tests/resources/bam/data/sample.bam file.compression not contains zip
-tests/resources/delimited/data/example.csv file.compressed not eq true
+bam/data/sample.bam file.compression not eq gzip
+bam/data/sample.bam file.compression not contains zip
+delimited/data/example.csv file.compressed not eq true
 
 # bam / fasta string negation
-tests/resources/bam/data/sample.bam bam.header.rg.0.sm not contains test
-tests/resources/fasta/data/sample.fasta fasta.seq.0.name not starts chrUn
+bam/data/sample.bam bam.header.rg.0.sm not contains test
+fasta/data/sample.fasta fasta.seq.0.name not starts chrUn
 
 # text negation
 'abc' text.value not contains z

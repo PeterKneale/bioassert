@@ -395,7 +395,7 @@ above assert exit codes and substrings rather than snapshots, so they need no `.
    cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.1.description.present eq false" # PASS
    cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.0.name eq scaffold1"        # FAIL, exit 1
    cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.3.name eq X"                # ERROR (out of range), exit 2
-   cargo run -- run tests/resources/fasta/data/fasta_assertions.txt                                   # batch report
+   (cd tests/resources/fasta/data && cargo run -- run fasta_assertions.txt)                              # batch report
    ```
 5. Confirm a value-assert on a missing description exits with ERROR while the matching `.present` check returns
    `false` (PASS against `eq false`).

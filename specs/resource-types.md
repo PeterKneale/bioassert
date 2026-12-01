@@ -356,7 +356,7 @@ change what parses.
    cargo run -- assert "'NC_000001' text.value matches '^NC_'"         # PASS, exit 0
    cargo run -- assert "tests/resources/delimited/data/example.tsv file.size gt 0B"        # PASS (files unchanged)
    cargo run -- assert "http://example.com file.size gt 0B"            # ERROR, exit 2 (mismatched metric)
-   cargo run -- run tests/resources/text/data/resource_types.txt                      # batch report
+   (cd tests/resources/text/data && cargo run -- run resource_types.txt)                      # batch report
    ```
 5. Confirm a run whose assertions all pass or skip exits 0, and that the existing `run`/`bam`/`fasta` snapshots are
    unchanged.

@@ -2,4 +2,4 @@
 source: tests/cli/report.rs
 expression: contents
 ---
-FAIL. Expected tests/resources/file/data/empty_file.txt file.exists eq false, got true
+FAIL. Expected file/data/empty_file.txt file.exists eq false, got true

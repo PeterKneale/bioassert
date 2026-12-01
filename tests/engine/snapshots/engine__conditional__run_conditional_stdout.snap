@@ -2,9 +2,9 @@
 source: tests/engine/conditional.rs
 expression: "String::from_utf8_lossy(&output.stdout)"
 ---
-PASS. Expected tests/resources/delimited/data/example.tsv tsv.columns.count eq 3, got 3
-SKIP. Skipped (condition not met): tests/resources/delimited/data/missing.tsv file.exists eq true, got false
-PASS. Expected tests/resources/file/data/size_5B.txt file.empty eq false, got false
-SKIP. Skipped (condition met): tests/resources/file/data/empty_file.txt file.empty eq true, got true
-PASS. Expected tests/resources/delimited/data/example.tsv tsv.lines.count eq 3, got 3
-SKIP. Skipped (condition not met): tests/resources/delimited/data/missing.tsv file.exists eq true, got false
+PASS. Expected delimited/data/example.tsv tsv.columns.count eq 3, got 3
+SKIP. Skipped (condition not met): delimited/data/missing.tsv file.exists eq true, got false
+PASS. Expected file/data/size_5B.txt file.empty eq false, got false
+SKIP. Skipped (condition met): file/data/empty_file.txt file.empty eq true, got true
+PASS. Expected delimited/data/example.tsv tsv.lines.count eq 3, got 3
+SKIP. Skipped (condition not met): delimited/data/missing.tsv file.exists eq true, got false

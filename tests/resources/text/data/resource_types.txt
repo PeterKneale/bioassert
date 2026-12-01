@@ -16,8 +16,8 @@
 '' text.length eq 0
 
 # A quoted locator: quotes are stripped centrally, and a path containing a space resolves
-'tests/resources/file/data/with space.txt' file.size gt 0B
+'../../file/data/with space.txt' file.size gt 0B
 
 # A text resource used as a guard input
-tests/resources/delimited/data/example.tsv tsv.columns.count eq 3 if 'tumor' text.value eq tumor
-tests/resources/delimited/data/example.tsv tsv.columns.count eq 3 if 'normal' text.value eq tumor
+../../delimited/data/example.tsv tsv.columns.count eq 3 if 'tumor' text.value eq tumor
+../../delimited/data/example.tsv tsv.columns.count eq 3 if 'normal' text.value eq tumor

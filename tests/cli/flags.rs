@@ -1,7 +1,7 @@
-use std::process::{Command, Output};
+use std::process::Output;
 
 fn exec(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_bioassert"))
+    crate::common::bioassert(crate::FIXTURES)
         .args(args)
         .output()
         .expect("failed to run bioassert")

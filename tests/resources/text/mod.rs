@@ -1,18 +1,15 @@
 use insta::assert_snapshot;
-use std::process::{Command, Output};
+use std::process::Output;
+
+const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/resources/text/data");
 
 fn exec(args: &[&str]) -> Output {
-    // disable console color so output assertions and snapshots match the plain text exactly
-    Command::new(env!("CARGO_BIN_EXE_bioassert"))
-        .arg("--color=never")
-        .args(args)
-        .output()
-        .expect("failed to run bioassert")
+    crate::common::exec(DATA, args)
 }
 
 #[test]
 fn run_all_passing_or_skipped_exits_0() {
-    let output = exec(&["run", "tests/resources/text/data/resource_types.txt"]);
+    let output = exec(&["run", "resource_types.txt"]);
     assert!(
         output.status.success(),
         "expected exit code 0, got {}\nstdout:\n{}\nstderr:\n{}",
@@ -51,10 +48,7 @@ fn text_value_matches_regex() {
 fn quoted_locator_with_space_resolves() {
     // The central strip_quotes unwraps the locator, and the quoted-first grammar keeps the
     // space-containing path whole, so the file metric opens it.
-    let output = exec(&[
-        "assert",
-        "'tests/resources/file/data/with space.txt' file.size gt 0B",
-    ]);
+    let output = exec(&["assert", "'../../file/data/with space.txt' file.size gt 0B"]);
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("PASS."));
 }

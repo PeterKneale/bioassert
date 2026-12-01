@@ -1,37 +1,33 @@
+use crate::common::bioassert;
 use insta::assert_snapshot;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::Output;
 use tempfile::TempDir;
 
 fn exec(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_bioassert"))
+    bioassert(crate::FIXTURES)
         .args(args)
         .output()
         .expect("failed to run bioassert")
 }
 
 fn exec_in(dir: &TempDir, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_bioassert"))
+    bioassert(dir.path())
         .args(args)
-        .current_dir(dir.path())
         .output()
         .expect("failed to run bioassert")
 }
 
 fn assertion() -> &'static str {
-    "tests/resources/file/data/empty_file.txt file.exists eq false"
+    "file/data/empty_file.txt file.exists eq false"
 }
 
 // Writes a self-contained assertions file into `dir` and returns its path. The
-// data path is relative to the repo root, where the test binary runs, so the
+// data path is relative to the fixture root, where `exec` runs the binary, so the
 // derived `.log` lands inside `dir` rather than a fixture directory.
 fn write_assertions(dir: &TempDir) -> PathBuf {
     let path = dir.path().join("assertions.txt");
-    std::fs::write(
-        &path,
-        "tests/resources/file/data/empty_file.txt file.exists eq true\n",
-    )
-    .unwrap();
+    std::fs::write(&path, "file/data/empty_file.txt file.exists eq true\n").unwrap();
     path
 }
 
@@ -100,9 +96,9 @@ fn run_subcommand_derives_report_file_from_assertions_file() {
 
 #[test]
 fn run_subcommand_report_snapshot() {
-    let log = PathBuf::from(format!("{}.log", "tests/cli/data/failing_assertions.txt"));
+    let log = PathBuf::from(crate::FIXTURES).join("../cli/data/failing_assertions.txt.log");
     let _ = std::fs::remove_file(&log);
-    exec(&["run", "tests/cli/data/failing_assertions.txt"]);
+    exec(&["run", "../cli/data/failing_assertions.txt"]);
     let contents = std::fs::read_to_string(&log).unwrap();
     assert_snapshot!("run_subcommand_report", contents);
     let _ = std::fs::remove_file(&log);
@@ -115,7 +111,7 @@ fn has_ansi(s: &str) -> bool {
 // Runs the binary with the given args and environment overrides. Used by the
 // NO_COLOR precedence test; the plain `exec` helpers inherit the parent env.
 fn exec_with_env(args: &[&str], envs: &[(&str, &str)]) -> Output {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_bioassert"));
+    let mut cmd = bioassert(crate::FIXTURES);
     cmd.args(args);
     for (k, v) in envs {
         cmd.env(k, v);

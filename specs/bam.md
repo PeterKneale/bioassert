@@ -346,7 +346,7 @@ add a short note that expected values containing non-alphanumeric characters (do
    cargo run -- assert "tests/resources/bam/data/sample.bam bam.header.rg.0.dt.present eq false" # PASS (no DT tag)
    cargo run -- assert "tests/resources/bam/data/sample.bam bam.header.rg.0.sm eq WRONG"        # FAIL, exit 1
    cargo run -- assert "tests/resources/bam/data/sample.bam bam.header.rg.2.sm eq X"            # ERROR (index out of range), exit 2
-   cargo run -- run tests/resources/bam/data/bam_assertions.txt                          # batch report
+   (cd tests/resources/bam/data && cargo run -- run bam_assertions.txt)                     # batch report
    ```
 5. Confirm a value-assert on a genuinely missing tag exits with ERROR while the matching `.present` check returns
    `false` (PASS against `eq false`).

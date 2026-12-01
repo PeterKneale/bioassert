@@ -359,7 +359,7 @@ grammar split does not change what previously parsed.
    cargo run -- assert "tests/resources/file/data/clean_log.txt file.contents contains 'Exception'"      # FAIL, exit 1
    cargo run -- assert "tests/resources/file/data/clean_log.txt file.contents contains 'completed'"      # PASS, exit 0
    cargo run -- assert "tests/resources/delimited/data/junctions.tsv tsv.column.6.data.all not matches '[^+-]'"  # PASS
-   cargo run -- run tests/engine/data/negated_comparators.txt                                # batch report
+   (cd tests/resources && cargo run -- run ../engine/data/negated_comparators.txt)                                # batch report
    ```
 5. Confirm a run whose assertions all pass exits 0, and that the existing `run` / `bam` / `fasta` / conditional
    snapshots are unchanged.

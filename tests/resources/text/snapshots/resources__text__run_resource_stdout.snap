@@ -12,6 +12,6 @@ PASS. Expected 'abc' text.length eq 3, got 3
 PASS. Expected 'abc' text.length gt 2, got 3
 PASS. Expected 'café' text.length eq 4, got 4
 PASS. Expected '' text.length eq 0, got 0
-PASS. Expected 'tests/resources/file/data/with space.txt' file.size gt 0B, got 5B
-PASS. Expected tests/resources/delimited/data/example.tsv tsv.columns.count eq 3, got 3
+PASS. Expected '../../file/data/with space.txt' file.size gt 0B, got 5B
+PASS. Expected ../../delimited/data/example.tsv tsv.columns.count eq 3, got 3
 SKIP. Skipped (condition not met): 'normal' text.value eq tumor, got normal

@@ -3,5 +3,5 @@
 # ERROR and the run exits 2. The first line's guard is satisfied and passes, so this also
 # exercises a mixed run (a PASS on stdout alongside a guard ERROR on stderr).
 
-tests/resources/delimited/data/example.tsv tsv.columns.count eq 3 if tests/resources/delimited/data/example.tsv file.exists eq true
-tests/resources/delimited/data/example.tsv tsv.lines.count gt 0 if tests/resources/delimited/data/missing.tsv file.size gt 0B
+delimited/data/example.tsv tsv.columns.count eq 3 if delimited/data/example.tsv file.exists eq true
+delimited/data/example.tsv tsv.lines.count gt 0 if delimited/data/missing.tsv file.size gt 0B

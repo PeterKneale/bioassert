@@ -1,37 +1,37 @@
 # FASTQ assertions against the FASTQ fixtures in this directory (all passing).
 
 # Well-formed files, plain and gzipped (compression is sniffed, not inferred from the name)
-tests/resources/fastq/data/sample.fastq fastq.valid eq true
-tests/resources/fastq/data/sample.fastq.gz fastq.valid eq true
-tests/resources/fastq/data/sample.fastq.gz file.compression eq gzip
-tests/resources/fastq/data/empty.fastq fastq.valid eq true
+sample.fastq fastq.valid eq true
+sample.fastq.gz fastq.valid eq true
+sample.fastq.gz file.compression eq gzip
+empty.fastq fastq.valid eq true
 
 # Malformed files report false rather than erroring
-tests/resources/fastq/data/truncated.fastq fastq.valid eq false
-tests/resources/fastq/data/mismatch.fastq fastq.valid eq false
-tests/resources/fastq/data/truncated.fastq.gz fastq.valid eq false
-tests/resources/fasta/data/sample.fasta fastq.valid eq false
+truncated.fastq fastq.valid eq false
+mismatch.fastq fastq.valid eq false
+truncated.fastq.gz fastq.valid eq false
+../../fasta/data/sample.fasta fastq.valid eq false
 
 # As a guard
-tests/resources/fastq/data/sample.fastq file.size gt 0B if tests/resources/fastq/data/sample.fastq fastq.valid eq true
-tests/resources/fastq/data/truncated.fastq file.size gt 0B if tests/resources/fastq/data/truncated.fastq fastq.valid eq true
+sample.fastq file.size gt 0B if sample.fastq fastq.valid eq true
+truncated.fastq file.size gt 0B if truncated.fastq fastq.valid eq true
 
-# Aggregates over tests/resources/fastq/data/sample.fastq: 3 reads of 100, 20 and 8 bases
-tests/resources/fastq/data/sample.fastq fastq.read.count eq 3
-tests/resources/fastq/data/sample.fastq.gz fastq.read.count eq 3
-tests/resources/fastq/data/sample.fastq fastq.length eq 128
-tests/resources/fastq/data/sample.fastq fastq.read.length.min eq 8
-tests/resources/fastq/data/sample.fastq fastq.read.length.max eq 100
-tests/resources/fastq/data/sample.fastq fastq.read.length.max lte 151
-tests/resources/fastq/data/empty.fastq fastq.read.count eq 0
-tests/resources/fastq/data/empty.fastq fastq.read.length.max eq 0
+# Aggregates over sample.fastq: 3 reads of 100, 20 and 8 bases
+sample.fastq fastq.read.count eq 3
+sample.fastq.gz fastq.read.count eq 3
+sample.fastq fastq.length eq 128
+sample.fastq fastq.read.length.min eq 8
+sample.fastq fastq.read.length.max eq 100
+sample.fastq fastq.read.length.max lte 151
+empty.fastq fastq.read.count eq 0
+empty.fastq fastq.read.length.max eq 0
 
 # Quality encoding inferred from the quality characters
-tests/resources/fastq/data/sample.fastq fastq.quality.encoding eq phred33
-tests/resources/fastq/data/phred64.fastq fastq.quality.encoding eq phred64
-tests/resources/fastq/data/ambiguous.fastq fastq.quality.encoding eq ambiguous
-tests/resources/fastq/data/empty.fastq fastq.quality.encoding eq ambiguous
-tests/resources/fastq/data/sample.fastq fastq.quality.encoding ne phred64
+sample.fastq fastq.quality.encoding eq phred33
+phred64.fastq fastq.quality.encoding eq phred64
+ambiguous.fastq fastq.quality.encoding eq ambiguous
+empty.fastq fastq.quality.encoding eq ambiguous
+sample.fastq fastq.quality.encoding ne phred64
 
 # Aggregates on an invalid file are an error; guard with fastq.valid to skip instead
-tests/resources/fastq/data/truncated.fastq fastq.read.count gt 0 if tests/resources/fastq/data/truncated.fastq fastq.valid eq true
+truncated.fastq fastq.read.count gt 0 if truncated.fastq fastq.valid eq true
