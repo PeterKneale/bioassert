@@ -151,7 +151,9 @@ out.vcf.gz  file.size  gt  0B  if out.vcf.gz file.compression eq bgzf
 - **VCF**: `vcf.records.count gt 0` (catches a header-only "found nothing" output),
   `vcf.header.samples.count eq N`, `vcf.header.{info,format}.<ID>.present eq true` for fields a
   downstream step reads, and definition checks (`vcf.header.info.DP.type eq Integer`,
-  `vcf.header.format.AD.number eq R`). bgzf `.vcf.gz` is read directly.
+  `vcf.header.format.AD.number eq R`), and the reference build from the `##contig` lines
+  (`vcf.header.contig.chr1.length eq 248956422`, `vcf.header.contigs.count eq 25`). bgzf `.vcf.gz`
+  is read directly.
 - **Generic text outputs**: `file.exists`, `file.empty eq false`, `file.lines gte N`.
 - **Tool logs / plain-text outputs**: `file.contents contains '<success marker>'` to confirm a completion line, and
   `file.contents not contains 'Exception'` (or `not matches 'ERROR|FATAL'`) to confirm an error word appears

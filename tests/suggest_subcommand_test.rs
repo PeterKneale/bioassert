@@ -131,6 +131,8 @@ fn suggest_vcf_pins_header_and_bands_records() {
         "tests/data/sample.vcf.gz vcf.header.format.AD.present eq true",
         "tests/data/sample.vcf.gz vcf.records.count gte 2",
         "tests/data/sample.vcf.gz vcf.records.count lte 8",
+        "tests/data/sample.vcf.gz vcf.header.contigs.count eq 2",
+        "tests/data/sample.vcf.gz vcf.header.contigs.length eq 20000",
     ] {
         assert!(body.contains(line), "missing {line:?} in:\n{body}");
     }
@@ -138,4 +140,14 @@ fn suggest_vcf_pins_header_and_bands_records() {
         !body.contains("vcf.header.info."),
         "INFO IDs are not suggested:\n{body}"
     );
+}
+
+#[test]
+fn suggest_vcf_omits_contigs_length_when_a_contig_has_none() {
+    let body = suggested_body("tests/data/contigs.vcf");
+    assert!(
+        body.contains("tests/data/contigs.vcf vcf.header.contigs.count eq 4"),
+        "{body}"
+    );
+    assert!(!body.contains("vcf.header.contigs.length"), "{body}");
 }

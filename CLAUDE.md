@@ -108,7 +108,9 @@ string that the matched executor interprets.
 
 7. **`src/vcf/`** — VCF metric executors built on `noodles-vcf`: `count` (`vcf.records.count`) and `header`
    (`vcf.header.{info,format}.<ID>.present`, `vcf.header.samples.count`, and the definition fields
-   `vcf.header.{info,format}.<ID>.{number,type,description}` plus INFO-only `vcf.header.info.<ID>.{source,version}`).
+   `vcf.header.{info,format}.<ID>.{number,type,description}` plus INFO-only `vcf.header.info.<ID>.{source,version}`)
+   and `contig` (`vcf.header.contigs.{count,length}`, `vcf.header.contig.<ID>.{present,length,md5,url,assembly}`
+   by ID, and `vcf.header.contigs.<n>.{id,length}` by 0-based position for IDs the grammar cannot name).
    `functions.rs` is
    the only place that touches `noodles::vcf`. Files are opened with noodles' `Builder::build_from_path`, which picks
    bgzf from a `.gz`/`.bgz` extension (no magic-byte sniff, no plain gzip). `read_header` caches the parsed header per
@@ -231,8 +233,9 @@ bioassert suggest reads.tsv --force      # overwrite an existing output
   `gte` lower bound and an `lte` upper bound (delimited rows, fasta total length, fastq read count, vcf record count).
   A fastq file also gets `fastq.valid eq true`, its current shortest and longest read as bounds, and its quality
   encoding when not ambiguous. A vcf file also gets `vcf.header.format.<ID>.present eq true` for each declared FORMAT
-  ID the grammar can name (INFO IDs are skipped, an annotated file declares dozens). These are guesses from the current
-  file, not verified expectations.
+  ID the grammar can name (INFO IDs are skipped, an annotated file declares dozens), plus
+  `vcf.header.contigs.count eq` and, when every contig has a length, `vcf.header.contigs.length eq`. These are
+  guesses from the current file, not verified expectations.
 - Exit codes: `0` on success, `2` on a fatal error (output exists without `--force`, write fails, or nothing could be
   suggested). Warnings alone keep the exit code `0`. The full design is in `specs/suggest.md`.
 

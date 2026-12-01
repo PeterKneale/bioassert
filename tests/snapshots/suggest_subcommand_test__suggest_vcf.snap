@@ -15,3 +15,5 @@ tests/data/sample.vcf.gz vcf.header.format.GT.present eq true  # FORMAT fields d
 tests/data/sample.vcf.gz vcf.header.format.AD.present eq true
 tests/data/sample.vcf.gz vcf.records.count gte 2  # record count within +/- 50% of 5
 tests/data/sample.vcf.gz vcf.records.count lte 8
+tests/data/sample.vcf.gz vcf.header.contigs.count eq 2  # the reference contigs are a schema
+tests/data/sample.vcf.gz vcf.header.contigs.length eq 20000

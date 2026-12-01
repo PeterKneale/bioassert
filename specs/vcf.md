@@ -10,7 +10,9 @@ FORMAT fields it reads are declared, and that the file carries the expected numb
 cohort that lost a sample, or a single-sample step handed a multi-sample file). Beyond presence, a downstream parser
 depends on each field's definition: a `Flag` read as an `Integer`, or a per-allele `A` field declared with a fixed
 count, breaks it as surely as a missing field. An annotation's `Source` and `Version` record which tool and release
-produced it.
+produced it. The `##contig` lines record the reference the calls were made against: a file called on the wrong build
+(GRCh37 `chr1` is 249,250,621 bases, GRCh38 `chr1` 248,956,422), with `chr`-less names where `chr` names are
+expected, or with contigs missing or reordered, breaks a merge, a liftover or an annotation step downstream.
 
 This feature adds these metrics over a plain or bgzipped VCF:
 
@@ -21,6 +23,9 @@ This feature adds these metrics over a plain or bgzipped VCF:
 - `vcf.header.{info,format}.<ID>.number`, `.type` and `.description`, the declared `Number`, `Type` and
   `Description` of a field
 - `vcf.header.info.<ID>.source` and `.version`, the optional `Source` and `Version` of an INFO field
+- `vcf.header.contigs.count` and `vcf.header.contigs.length`, the number of `##contig` lines and their summed length
+- `vcf.header.contig.<ID>.present`, `.length`, `.md5`, `.url` and `.assembly`, a contig addressed by ID
+- `vcf.header.contigs.<n>.id` and `.length`, a contig addressed by its 0-based position in the header
 
 ## Constraints and key facts
 
@@ -33,6 +38,9 @@ This feature adds these metrics over a plain or bgzipped VCF:
   by ID, and `header.sample_names()` is an `IndexSet` of the `#CHROM` sample columns. Each map value exposes
   `number()`, `ty()` and `description()`. Any other key on the line, including INFO's `Source` and `Version`, is in
   `other_fields()`, an `IndexMap` whose key borrows as `&str`, so it is looked up with `get("Source")`.
+- **Contigs are a third map.** `header.contigs()` is an `IndexMap` keyed by contig ID in header order. Each value
+  exposes `length()` (`Option<usize>`), `md5()` and `url()` (`Option<&str>`); any other key, including `assembly`,
+  is in `other_fields()`.
 - **`Number` has no text form in noodles.** `info::Number` and `format::Number` are enums (`Count(n)`,
   `AlternateBases`, `ReferenceAlternateBases`, `Samples`, `Unknown`, and for FORMAT also `LocalAlternateBases`,
   `LocalReferenceAlternateBases`, `LocalSamples`, `Ploidy`, `BaseModifications`) with no `Display`. They are
@@ -42,9 +50,12 @@ This feature adds these metrics over a plain or bgzipped VCF:
   which reads a `.gz` or `.bgz` file as bgzf and anything else as plain text. Compression is decided by the
   extension, unlike fastq's content sniff. Plain (non-block) gzip is not supported; bgzf is what `bcftools`,
   `bgzip` and tabix produce.
-- **Only IDs the grammar accepts can be named.** A metric segment must match `[A-Za-z][A-Za-z0-9_]*`, which covers
-  the reserved and common IDs (`DP`, `AF`, `GT`, `AD`, `CSQ`, `ANN`, `END`, `SVTYPE`). The VCF spec also allows a
-  leading `_`, dots inside an ID and the reserved `1000G`; those IDs cannot be asserted on.
+- **Only IDs the grammar accepts can be named.** A metric segment must match `[A-Za-z][A-Za-z0-9_]*` or be all
+  digits. That covers the reserved and common INFO and FORMAT IDs (`DP`, `AF`, `GT`, `AD`, `CSQ`, `ANN`, `END`,
+  `SVTYPE`) and the usual contig names (`chr1`, `chrX`, `chrM`, `1`, `chr1_KI270706v1_random`). The VCF spec also
+  allows a leading `_`, dots inside an INFO or FORMAT ID and the reserved `1000G`; those IDs cannot be asserted on.
+  Contig names with dots (`NC_000001.11`, `KI270728.1`) or other punctuation (`HLA-A*01:01:01:01`) are common, so
+  contigs can also be addressed by position (`vcf.header.contigs.<n>.*`), and the ID compared as a quoted value.
 
 ## Behaviour of `noodles-vcf` 0.88
 
@@ -79,6 +90,13 @@ Verified against the crate:
 | reserved `DP` declared `Type=String`               | header parses; `ty()` is `String`          |
 | `Number=LR` in a VCFv4.2 file                      | header error (v4.4-only value)             |
 | `Source="VEP",Version="110"` on an INFO line       | `other_fields()` holds `VEP` and `110`     |
+| `##contig=<ID=chr1,length=248956422,assembly=...>` | `length()` `Some`, `assembly` in other     |
+| `##contig=<ID=chrM>` (no length)                   | `length()` is `None`                       |
+| `##contig` IDs `1` and `NC_000001.11`              | parsed, keyed as written                   |
+| two `##contig` lines with the same ID              | header error `duplicate contig ID: chr1`   |
+| `##contig=<ID=chr1,length=abc>`                    | header error `invalid record`              |
+| no `##contig` lines                                | `0` contigs, not an error                  |
+| a record on a contig with no `##contig` line       | header parses; `contigs()` unaffected      |
 
 ## Design decisions
 
@@ -109,6 +127,23 @@ Verified against the crate:
   `vcf.header.format.<ID>.source` is not a metric. On a declared INFO ID without the key, `.source` and `.version`
   are an ERROR (`INFO DB has no Source`), as for `fasta.seq.<n>.description` on a record without one. The keys are
   matched exactly as the VCF spec spells them (`Source`, `Version`).
+- **Contigs by ID and by position.** `vcf.header.contig.<ID>.*` (singular) names a contig by ID and
+  `vcf.header.contigs.<n>.*` (plural, beside `.count` and `.length`) by its 0-based position in header order, so
+  `vcf.header.contig.1.length` is the contig named `1` and `vcf.header.contigs.1.length` is the second contig.
+  The positional form reaches IDs the grammar cannot name (`vcf.header.contigs.0.id eq 'NC_000001.11'`) and checks
+  order (`vcf.header.contigs.0.id eq chr1`).
+- **Contig `.present` reports absence as `false`**, as for INFO and FORMAT. Every other contig field on an
+  undeclared ID or an out-of-range position is an ERROR (`contig chr9 is not declared`, `contig 30 not found`), as
+  is `.length`, `.md5`, `.url` or `.assembly` on a line without that key (`contig chrM has no length`).
+- **Contig length is an integer.** `.length` takes every numeric comparator and the count units (`gte 248M`), unlike
+  the string definition fields. `.id`, `.md5`, `.url` and `.assembly` are strings compared as written. An `md5`
+  that starts with a digit must be quoted, as for any value, since the grammar otherwise reads its leading digits
+  as a number.
+- **`vcf.header.contigs.length` is the sum of declared lengths**, the header's view of the genome size, and is an
+  ERROR if any contig has no length, since a partial sum would mislead. A file with no `##contig` lines has a
+  `contigs.count` and `contigs.length` of `0`.
+- **Keys are matched exactly** as the VCF spec spells them (`length`, `md5`, `URL`, `assembly`); `URL` is read through
+  noodles' `url()`.
 - **Declared, not used.** `.present` and the definition fields read the header definitions only. An ID used in
   records but never declared is `false`, and one declared but never used is `true`.
 - **A sites-only VCF has zero samples.** A `#CHROM` line with no `FORMAT` column gives `vcf.header.samples.count`
@@ -141,6 +176,15 @@ Verified against the crate:
 | `vcf.header.format.<ID>.number`      | string     | declared `Number` (also `LA`, `LR`, `LG`, `P`, `M`)                 |
 | `vcf.header.format.<ID>.type`        | string     | declared `Type` (`Integer`, `Float`, `Character`, `String`)         |
 | `vcf.header.format.<ID>.description` | string     | declared `Description`                                              |
+| `vcf.header.contigs.count`           | integer    | number of `##contig` lines                                          |
+| `vcf.header.contigs.length`          | integer    | sum of declared contig lengths                                      |
+| `vcf.header.contig.<ID>.present`     | bool       | a `##contig` line declares `<ID>`                                   |
+| `vcf.header.contig.<ID>.length`      | integer    | declared `length`                                                   |
+| `vcf.header.contig.<ID>.md5`         | string     | declared `md5`                                                      |
+| `vcf.header.contig.<ID>.url`         | string     | declared `URL`                                                      |
+| `vcf.header.contig.<ID>.assembly`    | string     | declared `assembly`                                                 |
+| `vcf.header.contigs.<n>.id`          | string     | ID of the contig at position `<n>`                                  |
+| `vcf.header.contigs.<n>.length`      | integer    | declared `length` of the contig at position `<n>`                   |
 
 ### Examples
 
@@ -162,10 +206,19 @@ calls.vcf.gz     vcf.header.format.AD.number     eq   R                     # on
 annotated.vcf.gz vcf.header.info.CSQ.number      eq   '.'                   # unbounded
 annotated.vcf.gz vcf.header.info.CSQ.source      eq   VEP                   # annotated by VEP
 annotated.vcf.gz vcf.header.info.CSQ.version     eq   110                   # a pinned VEP release
+calls.vcf.gz     vcf.header.contigs.count        eq   25                    # chr1-22, X, Y, M
+calls.vcf.gz     vcf.header.contig.chr1.length   eq   248956422             # GRCh38, not GRCh37
+calls.vcf.gz     vcf.header.contig.chr1.assembly eq   GRCh38
+calls.vcf.gz     vcf.header.contig.chrM.present  eq   true
+calls.vcf.gz     vcf.header.contigs.0.id         eq   chr1                  # chr-prefixed, chr1 first
+calls.vcf.gz     vcf.header.contigs.length       gte  3G                    # whole genome declared
+ensembl.vcf.gz   vcf.header.contigs.25.id        eq   'KI270728.1'          # dotted ID, by position
 calls.vcf.gz     vcf.header.info.CSQ.type        eq   String                # ERROR (INFO CSQ is not declared)
 calls.vcf.gz     vcf.header.info.DB.source       eq   dbSNP                 # ERROR (INFO DB has no Source)
 calls.vcf.gz     vcf.header.format.AD.source     eq   GATK                  # ERROR (unknown metric)
 calls.vcf.gz     vcf.header.info.DB.number       gt   0                     # ERROR (unsupported comparator)
+calls.vcf.gz     vcf.header.contig.chr9.length   gt   0                     # ERROR (contig chr9 is not declared)
+calls.vcf.gz     vcf.header.contig.chrM.length   gt   0                     # ERROR (contig chrM has no length)
 calls.vcf.gz     vcf.records.count  gt  0  if calls.vcf.gz file.exists eq true        # SKIP when absent
 missing.vcf.gz   vcf.records.count               gt   0                     # ERROR (file cannot be opened)
 calls.vcf.bz2    vcf.records.count               gt   0                     # ERROR (read as plain, invalid header)
@@ -187,18 +240,29 @@ sample.tsv       vcf.header.samples.count        eq   1                     # ER
       version }` holds the fields rendered to strings. `source` and `version` are `Option`, always `None` for FORMAT.
       The private `info_number` / `format_number` map noodles' `Number` enums to header tokens.
     - `format_ids(header)`, the declared FORMAT IDs in header order, for the suggest provider.
+    - `contig_count(header)`, `contigs_length(header) -> Result<u64, String>` (the error names the first contig
+      without a length), `contig_present(header, id)`, and `contig(header, ContigRef::Id(id) | ContigRef::Index(n))
+      -> Option<ContigDef>` where `ContigDef { id, length, md5, url, assembly }` holds `id` and the optional fields.
 - `src/vcf/count/executor.rs`: `VcfCountExecutor`, matching exactly `vcf.records.count` and comparing an integer.
 - `src/vcf/header/executor.rs`:
     - `VcfHeaderPresentExecutor`, matching `vcf.header.{info,format}.<ID>.present` and comparing a boolean.
     - `VcfHeaderSampleCountExecutor`, matching exactly `vcf.header.samples.count` and comparing an integer.
     - `VcfHeaderFieldExecutor`, matching `vcf.header.{info,format}.<ID>.{number,type,description}` and
       `vcf.header.info.<ID>.{source,version}`, and comparing a string through `Comparator::compare_string`.
+- `src/vcf/contig/executor.rs`:
+    - `VcfContigsExecutor`, matching exactly `vcf.header.contigs.count` and `vcf.header.contigs.length`, comparing
+      an integer.
+    - `VcfContigPresentExecutor`, matching `vcf.header.contig.<ID>.present`, comparing a boolean.
+    - `VcfContigFieldExecutor`, matching `vcf.header.contig.<ID>.{length,md5,url,assembly}` and
+      `vcf.header.contigs.<n>.{id,length}`, comparing `length` as an integer and the rest as strings.
 - `src/lib.rs`: `pub mod vcf;`.
 - `src/engine/executor.rs`: dispatch lines after the fastq executors.
 - `src/suggest/providers/vcf.rs`: `VcfProvider`, registered last in `providers()`. Handles `.vcf`, `.vcf.gz` and
   `.vcf.bgz` by name (as the fastq provider does). It emits, in order, `vcf.header.samples.count eq <n>`, a
   `vcf.header.format.<ID>.present eq true` for each declared FORMAT ID the grammar can name, and a +/- 50% band on
-  `vcf.records.count` through `band`. INFO IDs and the definition fields are not suggested: an annotated file
+  `vcf.records.count` through `band`, then `vcf.header.contigs.count eq <n>` and, when every contig has a length,
+  `vcf.header.contigs.length eq <sum>`, both pinned since the reference is a schema. INFO IDs, the definition fields
+  and per-contig lines are not suggested: an annotated file
   declares dozens of INFO IDs, and a definition check is one the author adds deliberately. A header-only file gets
   `gte 0` and `lte 0` on the count, pinning it empty, which matches its current state.
 - `CLAUDE.md` and `README.md`: the `vcf` family in the architecture list, the resource-type list and the metric
@@ -218,16 +282,23 @@ exit codes together.
       non-standard type, case-sensitive types, an undeclared ID and an ordering comparator as errors
     - INFO `source` and `version`, a declared ID without them as an error, and `.source` on FORMAT as an unknown
       metric
+    - contigs: count and summed length, a contig by ID and by position (`id`, `length`), `md5`, `url` and `assembly`,
+      a numeric comparator with a count unit on `length`, the digit ID `1` versus position `1`, a dotted ID reached by
+      position, and as errors an undeclared ID, an out-of-range position, a contig without a length, and the summed
+      length when one contig has none
     - header metrics on files with broken records, and `.present` guards that skip
 - Through `run`: `tests/data/vcf_assertions.txt`, all passing, snapshotted.
-- `tests/suggest_subcommand_test.rs`: the suggested lines for `sample.vcf.gz`, a snapshot of the whole output, and a
-  round trip through `run`.
+- `tests/suggest_subcommand_test.rs`: the suggested lines for `sample.vcf.gz`, a snapshot of the whole output, a
+  round trip through `run`, and that `contigs.vcf` gets a contig count but no summed length.
 - Fixtures in `tests/data/`:
     - `sample.vcf`: a VCFv4.2 header with two contigs, `DP` and `AF` INFO, `GT` and `AD` FORMAT, two samples and five
       records; `sample.vcf.gz` is its `bgzip` twin
     - `header_only.vcf`, `sites_only.vcf`, and `malformed_record.vcf` (a three-column third record)
     - `definitions.vcf`: a header-only VCF declaring `DB` as in dbSNP, `CSQ` with `Number=.`, `Source="VEP"` and
       `Version="110"`, `DP` with a non-standard `Type=String`, `AD` with `Number=R`, and `GT`
+    - `contigs.vcf`: a header-only VCF declaring, in order, `chr1` with `length`, `assembly`, `md5` and `URL`,
+      `NC_000001.11`, a contig named `1` (at position 2, so ID and position disagree), and `chrM` with no length
+    - `sample.vcf` already declares `chr1` and `chr2` with lengths, for the summed length and the suggest output
     - `truncated.vcf.gz`: the header, the first three records and the last two in separate bgzf blocks, with its
       last 60 bytes removed so the cut falls inside the last records block. The header must not share a block with
       the cut: noodles' header reader peeks the first byte after `#CHROM`, so a truncation inside the first records

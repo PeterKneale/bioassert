@@ -39,3 +39,16 @@ tests/data/definitions.vcf vcf.header.format.AD.type eq Integer
 tests/data/definitions.vcf vcf.header.info.AF.number eq A if tests/data/definitions.vcf vcf.header.info.AF.present eq true
 tests/data/definitions.vcf vcf.header.info.CSQ.source eq VEP
 tests/data/definitions.vcf vcf.header.info.CSQ.version eq 110
+
+# Contigs, by ID (singular) and by 0-based position (plural)
+tests/data/contigs.vcf vcf.header.contigs.count eq 4
+tests/data/sample.vcf vcf.header.contigs.length eq 20000
+tests/data/contigs.vcf vcf.header.contig.chr1.present eq true
+tests/data/contigs.vcf vcf.header.contig.chr9.present eq false
+tests/data/contigs.vcf vcf.header.contig.chr1.length gte 248M
+tests/data/contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38
+tests/data/contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd'
+tests/data/contigs.vcf vcf.header.contig.1.length eq 1000
+tests/data/contigs.vcf vcf.header.contigs.0.id eq chr1
+tests/data/contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11'
+tests/data/contigs.vcf vcf.header.contig.chr9.length gt 0 if tests/data/contigs.vcf vcf.header.contig.chr9.present eq true

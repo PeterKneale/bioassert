@@ -317,6 +317,8 @@ calls.vcf.gz       vcf.header.info.DB.description contains 'build 129'
 calls.vcf.gz       vcf.header.format.AD.number   eq   R       # one value per allele, REF included
 annotated.vcf.gz   vcf.header.info.CSQ.source    eq   VEP     # annotated by VEP
 annotated.vcf.gz   vcf.header.info.CSQ.version   eq   110     # a pinned VEP release
+calls.vcf.gz       vcf.header.contig.chr1.length eq   248956422  # GRCh38, not GRCh37
+calls.vcf.gz       vcf.header.contigs.0.id       eq   chr1    # chr-prefixed, chr1 first
 ```
 
 ### Text checks
@@ -547,6 +549,12 @@ in the sections below.
 | VCF       | `vcf.header.format.ID.number`     | Declared `Number` of FORMAT ID                                    |
 | VCF       | `vcf.header.format.ID.type`       | Declared `Type` of FORMAT ID                                      |
 | VCF       | `vcf.header.format.ID.description` | Declared `Description` of FORMAT ID                              |
+| VCF       | `vcf.header.contigs.count`        | Number of `##contig` lines                                        |
+| VCF       | `vcf.header.contigs.length`       | Sum of declared contig lengths                                    |
+| VCF       | `vcf.header.contig.ID.present`    | Whether a `##contig` line declares ID                             |
+| VCF       | `vcf.header.contig.ID.length`     | Declared length of contig ID                                      |
+| VCF       | `vcf.header.contig.ID.md5`        | Declared `md5` of contig ID (also `.url`, `.assembly`)            |
+| VCF       | `vcf.header.contigs.N.id`         | ID of the contig at 0-based position N (also `.length`)           |
 | Text      | `text.value`                      | The inline literal string itself                                  |
 | Text      | `text.length`                     | Character count (Unicode scalars)                                 |
 
@@ -674,6 +682,15 @@ Metrics on a VCF file under the `vcf.*` namespace, parsed with `noodles-vcf`. A 
 | `vcf.header.format.<ID>.number`      | Declared `Number`, also `LA`, `LR`, `LG`, `P`, `M` in VCF 4.4      | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
 | `vcf.header.format.<ID>.type`        | Declared `Type`: `Integer`, `Float`, `Character`, `String`         | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
 | `vcf.header.format.<ID>.description` | Declared `Description`                                             | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.contigs.count`           | Number of `##contig` lines                                         | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
+| `vcf.header.contigs.length`          | Sum of declared contig lengths                                     | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
+| `vcf.header.contig.<ID>.present`     | Whether a `##contig` line declares `<ID>`                          | `eq`, `ne`                                          | boolean |
+| `vcf.header.contig.<ID>.length`      | Declared `length`                                                  | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
+| `vcf.header.contig.<ID>.md5`         | Declared `md5`                                                     | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.contig.<ID>.url`         | Declared `URL`                                                     | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.contig.<ID>.assembly`    | Declared `assembly`                                                | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.contigs.<n>.id`          | ID of the contig at 0-based position `<n>`                         | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.contigs.<n>.length`      | Declared `length` of the contig at position `<n>`                  | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
 
 IDs are case-sensitive and must be a plain identifier (`DP`, `AF`, `GT`, `CSQ`); IDs with a leading `_`, a dot or
 `1000G` cannot be named. An undeclared ID is `false`, never an error, so `.present` works as a guard. A header-only file
@@ -687,6 +704,13 @@ work and `.` must be quoted (`eq '.'`); ordering comparators are not available. 
 on an undeclared ID is an **error** (`INFO AF is not declared`); guard it with `.present` to skip instead. `.source`
 and `.version` exist for INFO only, as in the VCF spec, and are an **error** on an INFO line that does not carry them
 (`INFO DB has no Source`).
+
+Contigs are addressed by ID with the singular `vcf.header.contig.<ID>.*`, or by 0-based position in header order with
+the plural `vcf.header.contigs.<n>.*`, so `contig.1` is the contig named `1` and `contigs.1` is the second contig.
+The positional form reaches IDs the grammar cannot name (`vcf.header.contigs.3.id eq 'NC_000001.11'`) and checks
+order. Contig `.present` is `false` for an undeclared ID; every other contig field is an **error** on an undeclared
+ID, an out-of-range position, or a line without that key (`contig chrM has no length`), and
+`vcf.header.contigs.length` is an **error** if any contig has no length. Quote an `md5` that starts with a digit.
 
 ### Text metrics
 

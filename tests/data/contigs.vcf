@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##contig=<ID=chr1,length=248956422,assembly=GRCh38,md5=6aef897c3d6ff0c78aff06ac189178dd,URL=https://example.org/GRCh38/chr1.fa>
+##contig=<ID=NC_000001.11,length=248956422>
+##contig=<ID=1,length=1000>
+##contig=<ID=chrM>
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
