@@ -3,9 +3,18 @@ name: Release binaries
 on:
   release:
     types: [published]
+  # Rebuilds the binaries (and formula) for an existing release, e.g. after a runner outage.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build, e.g. v6.0.0
+        required: true
 
 permissions:
   contents: write
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
   upload-binaries:
@@ -16,13 +25,13 @@ jobs:
       matrix:
         include:
           - target: aarch64-apple-darwin
-            os: macos-14
+            os: macos-15
             name: macos-arm64
           # Cross-compiled on the Apple Silicon runner: GitHub's macos-13 Intel
           # runners are effectively unavailable (jobs queue indefinitely), and the
-          # x86_64 target builds fine on macos-14 via the universal macOS SDK.
+          # x86_64 target builds fine on macos-15 via the universal macOS SDK.
           - target: x86_64-apple-darwin
-            os: macos-14
+            os: macos-15
             name: macos-x86_64
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
@@ -32,13 +41,14 @@ jobs:
             name: linux-arm64
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
 
-      # On the release event GITHUB_REF_NAME is the tag (vX.Y.Z); strip the
-      # leading v so the version embeds cleanly in the archive name. Mirrors the
-      # version extraction in docker.yml.
+      # TAG is vX.Y.Z; strip the leading v so the version embeds cleanly in the
+      # archive name. Mirrors the version extraction in docker.yml.
       - name: Resolve version from tag
         id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       # `archive` is the non-extension portion; the action appends .tar.gz and
       # names the checksum <archive>.sha256. Friendly platform labels (macos-arm64,
@@ -52,6 +62,7 @@ jobs:
           archive: bioassert-${{ steps.version.outputs.version }}-${{ matrix.name }}
           include: README.md
           checksum: sha256
+          ref: refs/tags/${{ env.TAG }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
   # After all binaries are attached, regenerate the Homebrew formula in the tap
@@ -92,7 +103,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           bash .github/scripts/update-homebrew-formula.sh \
             "$version" "${{ github.repository }}" homebrew-tap/Formula/bioassert.rb
 
@@ -104,8 +115,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Formula/bioassert.rb
           if git diff --cached --quiet; then
-            echo "Formula already up to date for ${GITHUB_REF_NAME}"
+            echo "Formula already up to date for ${TAG}"
           else
-            git commit -m "bioassert ${GITHUB_REF_NAME#v}"
+            git commit -m "bioassert ${TAG#v}"
             git push
           fi
