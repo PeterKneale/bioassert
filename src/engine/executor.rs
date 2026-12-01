@@ -1,27 +1,6 @@
-use crate::bam::{
-    BamCountExecutor, BamHeaderFieldExecutor, BamProgramPresentExecutor, BamProgramTagExecutor,
-    BamReadGroupPresentExecutor, BamReadGroupTagExecutor,
-};
-use crate::core::{AssertionExecutionResult, AssertionExecutor, AssertionRequest, BioAssertError};
-use crate::delimited::{
-    DelimitedCellExecutor, DelimitedColumnAllExecutor, DelimitedColumnCountExecutor,
-    DelimitedLineCountExecutor,
-};
+use crate::core::{AssertionExecutionResult, AssertionRequest, BioAssertError};
 use crate::engine::assertion::Assertion;
 use crate::engine::report::{AssertionReport, AssertionResult, Outcome};
-use crate::fasta::{FastaCountExecutor, FastaSequenceFieldExecutor, FastaSequencePresentExecutor};
-use crate::fastq::{
-    FastqCountExecutor, FastqQualityEncodingExecutor, FastqReadLengthExecutor, FastqValidExecutor,
-};
-use crate::file::{
-    FileCompressedExecutor, FileCompressionExecutor, FileContentsExecutor, FileEmptyExecutor,
-    FileExistsExecutor, FileLinesExecutor, FileSizeExecutor,
-};
-use crate::text::{TextLengthExecutor, TextValueExecutor};
-use crate::vcf::{
-    VcfContigFieldExecutor, VcfContigPresentExecutor, VcfContigsExecutor, VcfCountExecutor,
-    VcfHeaderFieldExecutor, VcfHeaderPresentExecutor, VcfHeaderSampleCountExecutor,
-};
 
 /// Evaluates every assertion and collects the outcomes into an [`AssertionReport`].
 /// This is the structure callers turn into the assertion report (assertions.log).
@@ -151,121 +130,8 @@ fn run_metric(
         comparator: comparator.parse()?,
         expected: expected.to_string(),
     };
-    dispatch(metric, &request)
-}
-
-/// Finds the executor matching `metric` and runs it. Dispatch is first-match-wins.
-fn dispatch(
-    metric: &str,
-    request: &AssertionRequest,
-) -> Result<AssertionExecutionResult, BioAssertError> {
-    if let Some(e) = FileExistsExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileSizeExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileEmptyExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileLinesExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileContentsExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileCompressionExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FileCompressedExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = DelimitedColumnCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = DelimitedLineCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = DelimitedCellExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = DelimitedColumnAllExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamHeaderFieldExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamReadGroupPresentExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamReadGroupTagExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamProgramPresentExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = BamProgramTagExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastaCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastaSequenceFieldExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastaSequencePresentExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastqValidExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastqCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastqReadLengthExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = FastqQualityEncodingExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfHeaderPresentExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfHeaderSampleCountExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfHeaderFieldExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfContigsExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfContigPresentExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = VcfContigFieldExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = TextValueExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    if let Some(e) = TextLengthExecutor::try_parse(metric) {
-        return run(e, request);
-    }
-    Err(BioAssertError::Metric(metric.to_string()))
-}
-
-fn run<E: AssertionExecutor>(
-    executor: E,
-    request: &AssertionRequest,
-) -> Result<AssertionExecutionResult, BioAssertError> {
-    executor.execute(request)
+    crate::resources::dispatch(metric, &request)
+        .unwrap_or_else(|| Err(BioAssertError::Metric(metric.to_string())))
 }
 
 #[cfg(test)]

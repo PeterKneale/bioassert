@@ -1,5 +1,5 @@
+use crate::resources::providers;
 use crate::suggest::Suggestion;
-use crate::suggest::provider::providers;
 use std::path::Path;
 
 /// The result of a `suggest` run: the structured suggestions, the rendered assertions-file
@@ -20,7 +20,7 @@ pub struct SuggestResult {
 /// useful). [`FileProvider`] handles any path and always emits at least `file.exists`, so the
 /// result is never empty.
 ///
-/// [`FileProvider`]: crate::suggest::providers::FileProvider
+/// [`FileProvider`]: crate::resources::file::FileProvider
 pub fn suggest(path: &Path) -> SuggestResult {
     let mut suggestions = Vec::new();
     let mut warnings = Vec::new();

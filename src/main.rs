@@ -3,9 +3,8 @@ use clap::Parser;
 use std::path::{Path, PathBuf};
 
 mod cli;
-mod report;
 
-use cli::{Cli, Commands};
+use cli::{Cli, Commands, report};
 
 fn main() {
     let cli = Cli::parse();

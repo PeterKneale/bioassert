@@ -1,8 +1,5 @@
 use crate::core::BioAssertError;
 use crate::suggest::Suggestion;
-use crate::suggest::providers::{
-    BamProvider, DelimitedProvider, FastaProvider, FastqProvider, FileProvider, VcfProvider,
-};
 use std::path::Path;
 
 /// A source of suggested assertions for one resource family. There is one provider per family
@@ -13,7 +10,7 @@ pub trait SuggestionProvider {
     fn name(&self) -> &'static str;
 
     /// Whether this provider applies to `path`. The format providers decide purely from the
-    /// extension; [`FileProvider`] handles any path.
+    /// extension; [`FileProvider`](crate::resources::file::FileProvider) handles any path.
     fn handles(&self, path: &Path) -> bool;
 
     /// Computes the family's suggestions for `path`. Called only when [`handles`] is true. An
@@ -24,15 +21,8 @@ pub trait SuggestionProvider {
     fn suggest(&self, path: &Path) -> Result<Vec<Suggestion>, BioAssertError>;
 }
 
-/// The ordered provider registry, broadest first. The order mirrors the dispatch order in
-/// `engine::executor`, so suggested files and run-time dispatch agree on precedence.
-pub fn providers() -> Vec<Box<dyn SuggestionProvider>> {
-    vec![
-        Box::new(FileProvider),
-        Box::new(DelimitedProvider),
-        Box::new(BamProvider),
-        Box::new(FastaProvider),
-        Box::new(FastqProvider),
-        Box::new(VcfProvider),
-    ]
+/// The lowercased file extension, e.g. `Some("tsv")` for `reads.TSV`. `None` when the path has
+/// no extension. Used by the format providers to decide which family handles a file.
+pub(crate) fn extension(path: &Path) -> Option<String> {
+    path.extension().map(|e| e.to_string_lossy().to_lowercase())
 }
