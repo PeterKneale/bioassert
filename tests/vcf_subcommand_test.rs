@@ -296,3 +296,102 @@ fn format_has_no_source_metric() {
         "ERROR. unknown metric: vcf.header.format.AD.source",
     );
 }
+
+#[test]
+fn contigs_count() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contigs.count eq 4");
+    assert_passes("tests/data/definitions.vcf vcf.header.contigs.count eq 0");
+}
+
+#[test]
+fn contigs_length_sums_declared_lengths() {
+    assert_passes("tests/data/sample.vcf vcf.header.contigs.length eq 20000");
+    assert_passes("tests/data/definitions.vcf vcf.header.contigs.length eq 0");
+}
+
+#[test]
+fn contigs_length_errors_when_a_contig_has_no_length() {
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contigs.length gt 0",
+        "ERROR. tests/data/contigs.vcf: contig chrM has no length",
+    );
+}
+
+#[test]
+fn contig_present_by_id() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.chrM.present eq true");
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.1.present eq true");
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.chr9.present eq false");
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.CHR1.present eq false");
+}
+
+#[test]
+fn contig_length_by_id_is_numeric() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.chr1.length eq 248956422");
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.chr1.length gte 248M");
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.1.length eq 1000");
+}
+
+#[test]
+fn contig_field_errors_on_undeclared_id_or_missing_key() {
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contig.chr9.length gt 0",
+        "ERROR. tests/data/contigs.vcf: contig chr9 is not declared",
+    );
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contig.chrM.length gt 0",
+        "ERROR. tests/data/contigs.vcf: contig chrM has no length",
+    );
+}
+
+#[test]
+fn contig_string_fields_by_id() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38");
+    assert_passes(
+        "tests/data/contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd'",
+    );
+    assert_passes(
+        "tests/data/contigs.vcf vcf.header.contig.chr1.url eq 'https://example.org/GRCh38/chr1.fa'",
+    );
+}
+
+#[test]
+fn contig_string_field_errors_when_the_line_lacks_it() {
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contig.1.md5 eq abc",
+        "ERROR. tests/data/contigs.vcf: contig 1 has no md5",
+    );
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contig.1.url eq abc",
+        "ERROR. tests/data/contigs.vcf: contig 1 has no URL",
+    );
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contig.1.assembly eq GRCh38",
+        "ERROR. tests/data/contigs.vcf: contig 1 has no assembly",
+    );
+}
+
+#[test]
+fn contig_by_position() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contigs.0.id eq chr1");
+    assert_passes("tests/data/contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11'");
+    assert_passes("tests/data/contigs.vcf vcf.header.contigs.1.length eq 248956422");
+}
+
+#[test]
+fn position_and_digit_id_name_different_contigs() {
+    assert_passes("tests/data/contigs.vcf vcf.header.contig.1.length eq 1000");
+    assert_passes("tests/data/contigs.vcf vcf.header.contigs.2.id eq 1");
+}
+
+#[test]
+fn contig_position_errors_when_out_of_range_or_without_length() {
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contigs.9.id eq chr1",
+        "ERROR. tests/data/contigs.vcf: contig 9 not found",
+    );
+    assert_errors_with(
+        "tests/data/contigs.vcf vcf.header.contigs.3.length gt 0",
+        "ERROR. tests/data/contigs.vcf: contig chrM has no length",
+    );
+}

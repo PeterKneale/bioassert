@@ -177,12 +177,22 @@ streams the records once.
 | `vcf.header.format.ID.number`        | Declared `Number` (also `LA`, `LR`, `LG`, `P`, `M`)  | string      | string  |
 | `vcf.header.format.ID.type`          | Declared `Type`                                      | string      | string  |
 | `vcf.header.format.ID.description`   | Declared `Description`                               | string      | string  |
+| `vcf.header.contigs.count`           | Number of `##contig` lines                           | numeric     | count   |
+| `vcf.header.contigs.length`          | Sum of declared contig lengths                       | numeric     | count   |
+| `vcf.header.contig.ID.present`       | Whether a `##contig` line declares ID                | `eq`, `ne`  | boolean |
+| `vcf.header.contig.ID.length`        | Declared length of contig ID                         | numeric     | count   |
+| `vcf.header.contig.ID.md5`           | Declared `md5` (also `.url`, `.assembly`)            | string      | string  |
+| `vcf.header.contigs.N.id`            | ID of the contig at 0-based position N               | string      | string  |
+| `vcf.header.contigs.N.length`        | Declared length of the contig at position N          | numeric     | count   |
 
 - IDs are case-sensitive and must be a plain identifier (`DP`, `AF`, `GT`, `CSQ`).
 - `.present` is `false` for an undeclared ID; the definition fields are an **ERROR** on an
   undeclared ID (and `.source` / `.version` on an INFO line without them), so guard with `.present`.
 - Definition fields are compared as strings exactly as declared: `eq 0` and `eq R` both work,
   `.` must be quoted (`'.'`), and `gt` / `lt` are not available.
+- Contigs: singular `contig.<ID>` is by ID, plural `contigs.<N>` by 0-based position, which reaches
+  dotted IDs (`vcf.header.contigs.3.id eq 'NC_000001.11'`). Missing contigs or keys are an **ERROR**;
+  quote an `md5` that starts with a digit.
 - A file whose header or records do not parse, including a truncated bgzf stream, is an **ERROR**.
 
 ```text
@@ -193,6 +203,8 @@ calls.vcf.gz      vcf.header.info.DB.type         eq   Flag
 calls.vcf.gz      vcf.header.info.DB.description  contains  'build 129'   # quoted: space
 calls.vcf.gz      vcf.header.format.AD.number     eq   R
 annotated.vcf.gz  vcf.header.info.CSQ.source      eq   VEP
+calls.vcf.gz      vcf.header.contig.chr1.length   eq   248956422     # GRCh38, not GRCh37
+calls.vcf.gz      vcf.header.contigs.0.id         eq   chr1
 ```
 
 ## Text metrics (`text.*`)

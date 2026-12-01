@@ -19,8 +19,8 @@ use crate::file::{
 };
 use crate::text::{TextLengthExecutor, TextValueExecutor};
 use crate::vcf::{
-    VcfCountExecutor, VcfHeaderFieldExecutor, VcfHeaderPresentExecutor,
-    VcfHeaderSampleCountExecutor,
+    VcfContigFieldExecutor, VcfContigPresentExecutor, VcfContigsExecutor, VcfCountExecutor,
+    VcfHeaderFieldExecutor, VcfHeaderPresentExecutor, VcfHeaderSampleCountExecutor,
 };
 
 /// Evaluates every assertion and collects the outcomes into an [`AssertionReport`].
@@ -241,6 +241,15 @@ fn dispatch(
         return run(e, request);
     }
     if let Some(e) = VcfHeaderFieldExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfContigsExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfContigPresentExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfContigFieldExecutor::try_parse(metric) {
         return run(e, request);
     }
     if let Some(e) = TextValueExecutor::try_parse(metric) {

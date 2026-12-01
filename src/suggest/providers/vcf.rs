@@ -2,11 +2,14 @@ use crate::core::BioAssertError;
 use crate::suggest::Suggestion;
 use crate::suggest::provider::SuggestionProvider;
 use crate::suggest::suggestion::band;
-use crate::vcf::functions::{format_ids, read_header, sample_count, scan};
+use crate::vcf::functions::{
+    contig_count, contigs_length, format_ids, read_header, sample_count, scan,
+};
 use std::path::Path;
 
-/// Suggests the default checks for a VCF file (`.vcf`, `.vcf.gz`, `.vcf.bgz`): the sample count
-/// and each FORMAT declaration pinned, and a +/- 50% band on the record count. INFO IDs are not
+/// Suggests the default checks for a VCF file (`.vcf`, `.vcf.gz`, `.vcf.bgz`): the sample count,
+/// each FORMAT declaration and the contig count and summed length pinned, and a +/- 50% band on
+/// the record count. INFO IDs are not
 /// suggested, since an annotated file declares dozens.
 pub struct VcfProvider;
 
@@ -63,7 +66,23 @@ impl SuggestionProvider for VcfProvider {
                 upper.to_string(),
                 None,
             ),
+            Suggestion::new(
+                resource.as_ref(),
+                "vcf.header.contigs.count",
+                "eq",
+                contig_count(&header).to_string(),
+                Some("the reference contigs are a schema"),
+            ),
         ]);
+        if let Ok(length) = contigs_length(&header) {
+            suggestions.push(Suggestion::new(
+                resource.as_ref(),
+                "vcf.header.contigs.length",
+                "eq",
+                length.to_string(),
+                None,
+            ));
+        }
         Ok(suggestions)
     }
 }

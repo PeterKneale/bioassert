@@ -30,3 +30,14 @@ PASS. Expected tests/data/definitions.vcf vcf.header.format.AD.type eq Integer, 
 SKIP. Skipped (condition not met): tests/data/definitions.vcf vcf.header.info.AF.present eq true, got false
 PASS. Expected tests/data/definitions.vcf vcf.header.info.CSQ.source eq VEP, got VEP
 PASS. Expected tests/data/definitions.vcf vcf.header.info.CSQ.version eq 110, got 110
+PASS. Expected tests/data/contigs.vcf vcf.header.contigs.count eq 4, got 4
+PASS. Expected tests/data/sample.vcf vcf.header.contigs.length eq 20000, got 20000
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.chr1.present eq true, got true
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.chr9.present eq false, got false
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.chr1.length gte 248M, got 248956422
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.chr1.assembly eq GRCh38, got GRCh38
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.chr1.md5 eq '6aef897c3d6ff0c78aff06ac189178dd', got 6aef897c3d6ff0c78aff06ac189178dd
+PASS. Expected tests/data/contigs.vcf vcf.header.contig.1.length eq 1000, got 1000
+PASS. Expected tests/data/contigs.vcf vcf.header.contigs.0.id eq chr1, got chr1
+PASS. Expected tests/data/contigs.vcf vcf.header.contigs.1.id eq 'NC_000001.11', got NC_000001.11
+SKIP. Skipped (condition not met): tests/data/contigs.vcf vcf.header.contig.chr9.present eq true, got false

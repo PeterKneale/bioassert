@@ -123,6 +123,55 @@ pub fn sample_count(header: &vcf::Header) -> u64 {
     header.sample_names().len() as u64
 }
 
+pub fn contig_count(header: &vcf::Header) -> u64 {
+    header.contigs().len() as u64
+}
+
+pub fn contig_present(header: &vcf::Header, id: &str) -> bool {
+    header.contigs().contains_key(id)
+}
+
+/// How a contig is addressed: by ID, or by 0-based position in header order.
+#[derive(Debug, Clone, Copy)]
+pub enum ContigRef<'a> {
+    Id(&'a str),
+    Index(usize),
+}
+
+/// A declared `##contig` line; the optional keys are `None` when the line lacks them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContigDef {
+    pub id: String,
+    pub length: Option<u64>,
+    pub md5: Option<String>,
+    pub url: Option<String>,
+    pub assembly: Option<String>,
+}
+
+pub fn contig(header: &vcf::Header, target: ContigRef) -> Option<ContigDef> {
+    let (id, contig) = match target {
+        ContigRef::Id(id) => header.contigs().get_key_value(id)?,
+        ContigRef::Index(n) => header.contigs().get_index(n)?,
+    };
+    Some(ContigDef {
+        id: id.clone(),
+        length: contig.length().map(|length| length as u64),
+        md5: contig.md5().map(String::from),
+        url: contig.url().map(String::from),
+        assembly: contig.other_fields().get("assembly").cloned(),
+    })
+}
+
+/// The summed declared length; an error naming the first contig without one.
+pub fn contigs_length(header: &vcf::Header) -> Result<u64, String> {
+    header.contigs().iter().try_fold(0, |sum, (id, contig)| {
+        contig
+            .length()
+            .map(|length| sum + length as u64)
+            .ok_or_else(|| format!("contig {id} has no length"))
+    })
+}
+
 /// Streams a VCF file once and caches the summary per path. Compression is chosen by noodles
 /// from the extension (`.gz`/`.bgz` is bgzf).
 pub fn scan(file: &Path) -> Result<Rc<VcfScan>, FileError> {

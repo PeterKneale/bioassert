@@ -1,9 +1,9 @@
+use crate::core::strip_quotes;
 use crate::core::{
     AssertionExecutionResult, AssertionExecutor, AssertionRequest, BioAssertError, Value,
 };
-use crate::core::{FileError, strip_quotes};
+use crate::vcf::field_error;
 use crate::vcf::functions::{self, Section};
-use std::io;
 
 /// Whether the header declares an ID: `vcf.header.{info,format}.<ID>.present`. IDs are
 /// case-sensitive and an undeclared ID is `false`, never an error.
@@ -148,8 +148,4 @@ impl AssertionExecutor for VcfHeaderFieldExecutor {
             detail: None,
         })
     }
-}
-
-fn field_error(file: &std::path::Path, message: String) -> FileError {
-    FileError::new(file, io::Error::new(io::ErrorKind::InvalidInput, message))
 }
