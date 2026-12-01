@@ -1,0 +1,41 @@
+# VCF assertions against tests/data/*.vcf fixtures (all passing).
+
+# Record counts, plain and bgzipped (compression is chosen by noodles from the extension)
+tests/data/sample.vcf vcf.records.count eq 5
+tests/data/sample.vcf.gz vcf.records.count eq 5
+tests/data/sample.vcf.gz file.compression eq bgzf
+tests/data/header_only.vcf vcf.records.count eq 0
+tests/data/sites_only.vcf vcf.records.count eq 5
+
+# Header declarations are case-sensitive and absence is false
+tests/data/sample.vcf vcf.header.info.DP.present eq true
+tests/data/sample.vcf vcf.header.info.AF.present eq true
+tests/data/sample.vcf vcf.header.info.CSQ.present eq false
+tests/data/sample.vcf vcf.header.info.dp.present eq false
+tests/data/sample.vcf.gz vcf.header.format.GT.present eq true
+tests/data/sample.vcf.gz vcf.header.format.AD.present eq true
+tests/data/sample.vcf.gz vcf.header.format.PL.present eq false
+
+# Sample columns on the #CHROM line
+tests/data/sample.vcf vcf.header.samples.count eq 2
+tests/data/sites_only.vcf vcf.header.samples.count eq 0
+
+# Header metrics read only the header, so they work when the records are broken
+tests/data/truncated.vcf.gz vcf.header.samples.count eq 2
+tests/data/malformed_record.vcf vcf.header.format.GT.present eq true
+
+# As a guard
+tests/data/sample.vcf vcf.records.count gt 0 if tests/data/sample.vcf vcf.header.format.GT.present eq true
+tests/data/sample.vcf vcf.records.count gt 100 if tests/data/sample.vcf vcf.header.info.CSQ.present eq true
+
+# Declared definitions, as written in the header
+tests/data/definitions.vcf vcf.header.info.DB.number eq 0
+tests/data/definitions.vcf vcf.header.info.DB.type eq Flag
+tests/data/definitions.vcf vcf.header.info.DB.description contains 'build 129'
+tests/data/definitions.vcf vcf.header.info.CSQ.number eq '.'
+tests/data/definitions.vcf vcf.header.info.DP.type ne Integer
+tests/data/definitions.vcf vcf.header.format.AD.number eq R
+tests/data/definitions.vcf vcf.header.format.AD.type eq Integer
+tests/data/definitions.vcf vcf.header.info.AF.number eq A if tests/data/definitions.vcf vcf.header.info.AF.present eq true
+tests/data/definitions.vcf vcf.header.info.CSQ.source eq VEP
+tests/data/definitions.vcf vcf.header.info.CSQ.version eq 110

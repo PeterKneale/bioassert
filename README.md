@@ -204,8 +204,8 @@ An assertions file has one assertion per line:
 <resource> <metric> <comparator> <value>
 ```
 
-The first token is a resource locator: a file path for the `file.*`, `csv.*`/`tsv.*`/`psv.*`, `bam.*`, `fasta.*` and
-`fastq.*` metrics, or an inline literal string for the `text.*` family.
+The first token is a resource locator: a file path for the `file.*`, `csv.*`/`tsv.*`/`psv.*`, `bam.*`, `fasta.*`,
+`fastq.*` and `vcf.*` metrics, or an inline literal string for the `text.*` family.
 
 Lines beginning with `#` are comments and blank lines are ignored. A `#` later on a line starts an inline comment
 (everything after it is ignored), which is how `suggest` annotates its output; quote a value that must contain a
@@ -299,6 +299,24 @@ reads_R1.fastq.gz   fastq.read.length.max    lte  151        # nothing longer th
 reads_R1.fastq.gz   fastq.read.length.min    gte  20         # after trimming
 reads_R1.fastq.gz   fastq.quality.encoding   eq   phred33    # not a legacy phred64 file
 reads_R1.fastq.gz   fastq.length             gt   0   if reads_R1.fastq.gz fastq.valid eq true  # skip if unsound
+```
+
+### VCF checks
+
+The `vcf.*` family reads a plain or bgzipped VCF (`.vcf.gz` or `.vcf.bgz`) with `noodles-vcf`. The header metrics read
+only the header, so they are cheap on a whole-genome file; `vcf.records.count` streams the records once.
+
+```text
+calls.vcf.gz       vcf.records.count             gt   0       # the caller found something
+annotated.vcf.gz   vcf.header.info.CSQ.present   eq   true    # VEP ran
+calls.vcf.gz       vcf.header.format.GT.present  eq   true    # genotypes are declared
+cohort.vcf.gz      vcf.header.samples.count      eq   96      # no sample dropped
+calls.vcf.gz       vcf.header.info.DB.type       eq   Flag    # declared as a flag
+calls.vcf.gz       vcf.header.info.DB.number     eq   0
+calls.vcf.gz       vcf.header.info.DB.description contains 'build 129'
+calls.vcf.gz       vcf.header.format.AD.number   eq   R       # one value per allele, REF included
+annotated.vcf.gz   vcf.header.info.CSQ.source    eq   VEP     # annotated by VEP
+annotated.vcf.gz   vcf.header.info.CSQ.version   eq   110     # a pinned VEP release
 ```
 
 ### Text checks
@@ -471,7 +489,7 @@ cp -r skills/bioassert /path/to/your-pipeline/.claude/skills/
 ```
 
 The first token is a **resource locator**. For file-backed metrics (`file.*`, `csv.*`/`tsv.*`/`psv.*`, `bam.*`,
-`fasta.*`, `fastq.*`) it is a filesystem path; for the `text.*` family it is an inline literal string. The optional `if`/`unless`
+`fasta.*`, `fastq.*`, `vcf.*`) it is a filesystem path; for the `text.*` family it is an inline literal string. The optional `if`/`unless`
 clause is a [guard](#conditional-assertions-guards).
 
 ## Metrics
@@ -517,6 +535,18 @@ in the sections below.
 | FASTQ     | `fastq.read.length.min`           | Length of the shortest read                                       |
 | FASTQ     | `fastq.read.length.max`           | Length of the longest read                                        |
 | FASTQ     | `fastq.quality.encoding`          | `phred33`, `phred64` or `ambiguous`                               |
+| VCF       | `vcf.records.count`               | Number of data records                                            |
+| VCF       | `vcf.header.info.ID.present`      | Whether an `##INFO` line declares ID                              |
+| VCF       | `vcf.header.format.ID.present`    | Whether a `##FORMAT` line declares ID                             |
+| VCF       | `vcf.header.samples.count`        | Number of sample columns on the `#CHROM` line                     |
+| VCF       | `vcf.header.info.ID.number`       | Declared `Number` of INFO ID (`0`, `1`, `A`, `R`, `G`, `.`)       |
+| VCF       | `vcf.header.info.ID.type`         | Declared `Type` of INFO ID                                        |
+| VCF       | `vcf.header.info.ID.description`  | Declared `Description` of INFO ID                                 |
+| VCF       | `vcf.header.info.ID.source`       | Declared `Source` of INFO ID                                      |
+| VCF       | `vcf.header.info.ID.version`      | Declared `Version` of INFO ID                                     |
+| VCF       | `vcf.header.format.ID.number`     | Declared `Number` of FORMAT ID                                    |
+| VCF       | `vcf.header.format.ID.type`       | Declared `Type` of FORMAT ID                                      |
+| VCF       | `vcf.header.format.ID.description` | Declared `Description` of FORMAT ID                              |
 | Text      | `text.value`                      | The inline literal string itself                                  |
 | Text      | `text.length`                     | Character count (Unicode scalars)                                 |
 
@@ -624,6 +654,39 @@ to skip instead. A missing file is always an **error**.
 
 The encoding is a heuristic: any quality character below `@` proves `phred33`; otherwise any character above `J` is
 taken as `phred64`; a file whose characters all lie between, or an empty file, is `ambiguous`.
+
+### VCF metrics
+
+Metrics on a VCF file under the `vcf.*` namespace, parsed with `noodles-vcf`. A `.gz` or `.bgz` file is read as bgzf
+(as written by `bgzip` and `bcftools`) and anything else as plain text; plain (non-block) gzip is not supported.
+
+| Metric                               | Description                                                        | Comparators                                         | Value   |
+|--------------------------------------|--------------------------------------------------------------------|-----------------------------------------------------|---------|
+| `vcf.records.count`                  | Number of data records after the header                            | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
+| `vcf.header.info.<ID>.present`       | Whether an `##INFO` line declares `<ID>`                           | `eq`, `ne`                                          | boolean |
+| `vcf.header.format.<ID>.present`     | Whether a `##FORMAT` line declares `<ID>`                          | `eq`, `ne`                                          | boolean |
+| `vcf.header.samples.count`           | Number of sample columns (`0` when sites-only)                     | `eq`, `ne`, `lt`, `lte`, `gt`, `gte`                | count   |
+| `vcf.header.info.<ID>.number`        | Declared `Number`: `0`, `1`, `A`, `R`, `G` or `.`                  | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.info.<ID>.type`          | Declared `Type`: `Integer`, `Float`, `Flag`, `Character`, `String` | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.info.<ID>.description`   | Declared `Description`                                             | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.info.<ID>.source`        | Declared `Source` (optional)                                       | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.info.<ID>.version`       | Declared `Version` (optional)                                      | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.format.<ID>.number`      | Declared `Number`, also `LA`, `LR`, `LG`, `P`, `M` in VCF 4.4      | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.format.<ID>.type`        | Declared `Type`: `Integer`, `Float`, `Character`, `String`         | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+| `vcf.header.format.<ID>.description` | Declared `Description`                                             | `eq`, `ne`, `starts`, `ends`, `contains`, `matches` | string  |
+
+IDs are case-sensitive and must be a plain identifier (`DP`, `AF`, `GT`, `CSQ`); IDs with a leading `_`, a dot or
+`1000G` cannot be named. An undeclared ID is `false`, never an error, so `.present` works as a guard. A header-only file
+has zero records. A file whose header or records do not parse, including a truncated bgzf stream, is an **error**
+with the reason (`invalid VCF header: missing fileformat`, `record 3: unexpected EOL`). The header metrics read only the
+header, so they still answer when a later part of the record section is broken. A missing file is always an **error**.
+
+The definition fields (`.number`, `.type`, `.description`) are strings exactly as written in the header, so a `Type`
+that contradicts the reserved definition is reported as declared. `Number` may be a letter, so `eq 0` and `eq R` both
+work and `.` must be quoted (`eq '.'`); ordering comparators are not available. Unlike `.present`, a definition field
+on an undeclared ID is an **error** (`INFO AF is not declared`); guard it with `.present` to skip instead. `.source`
+and `.version` exist for INFO only, as in the VCF spec, and are an **error** on an INFO line that does not carry them
+(`INFO DB has no Source`).
 
 ### Text metrics
 

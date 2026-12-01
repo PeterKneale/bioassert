@@ -1,0 +1,13 @@
+##fileformat=VCFv4.2
+##contig=<ID=chr1,length=10000>
+##contig=<ID=chr2,length=10000>
+##INFO=<ID=DP,Number=1,Type=Integer,Description="Total depth">
+##INFO=<ID=AF,Number=A,Type=Float,Description="Allele frequency">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+chr1	100	.	A	G	50	PASS	DP=30;AF=0.5
+chr1	250	.	C	T	50	PASS	DP=28;AF=0.25
+chr1	900	.	G	A	50	PASS	DP=35;AF=1
+chr2	40	.	T	C	50	PASS	DP=22;AF=0.5
+chr2	7000	.	A	AT	50	PASS	DP=19;AF=0.5

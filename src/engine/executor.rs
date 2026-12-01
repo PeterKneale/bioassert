@@ -18,6 +18,10 @@ use crate::file::{
     FileExistsExecutor, FileLinesExecutor, FileSizeExecutor,
 };
 use crate::text::{TextLengthExecutor, TextValueExecutor};
+use crate::vcf::{
+    VcfCountExecutor, VcfHeaderFieldExecutor, VcfHeaderPresentExecutor,
+    VcfHeaderSampleCountExecutor,
+};
 
 /// Evaluates every assertion and collects the outcomes into an [`AssertionReport`].
 /// This is the structure callers turn into the assertion report (assertions.log).
@@ -225,6 +229,18 @@ fn dispatch(
         return run(e, request);
     }
     if let Some(e) = FastqQualityEncodingExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfCountExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfHeaderPresentExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfHeaderSampleCountExecutor::try_parse(metric) {
+        return run(e, request);
+    }
+    if let Some(e) = VcfHeaderFieldExecutor::try_parse(metric) {
         return run(e, request);
     }
     if let Some(e) = TextValueExecutor::try_parse(metric) {

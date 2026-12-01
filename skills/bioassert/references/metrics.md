@@ -157,6 +157,44 @@ ref.fasta   fasta.seq.0.name         matches '^chr[0-9XYM]+$'
 ref.fasta   fasta.seq.24.present     eq   true
 ```
 
+## VCF metrics (`vcf.*`)
+
+A plain `.vcf` or a bgzipped `.vcf.gz` / `.vcf.bgz` (compression is chosen by extension; plain
+non-block gzip is not supported). Header metrics read only the header; `vcf.records.count`
+streams the records once.
+
+| Metric                               | Description                                          | Comparators | Value   |
+|--------------------------------------|------------------------------------------------------|-------------|---------|
+| `vcf.records.count`                  | Number of data records after the header              | numeric     | count   |
+| `vcf.header.samples.count`           | Number of sample columns (`0` when sites-only)       | numeric     | count   |
+| `vcf.header.info.ID.present`         | Whether an `##INFO` line declares ID                 | `eq`, `ne`  | boolean |
+| `vcf.header.format.ID.present`       | Whether a `##FORMAT` line declares ID                | `eq`, `ne`  | boolean |
+| `vcf.header.info.ID.number`          | Declared `Number` (`0`, `1`, `A`, `R`, `G`, `.`)     | string      | string  |
+| `vcf.header.info.ID.type`            | Declared `Type` (`Integer`, `Float`, `Flag`, ...)    | string      | string  |
+| `vcf.header.info.ID.description`     | Declared `Description`                               | string      | string  |
+| `vcf.header.info.ID.source`          | Declared `Source` (INFO only, optional)              | string      | string  |
+| `vcf.header.info.ID.version`         | Declared `Version` (INFO only, optional)             | string      | string  |
+| `vcf.header.format.ID.number`        | Declared `Number` (also `LA`, `LR`, `LG`, `P`, `M`)  | string      | string  |
+| `vcf.header.format.ID.type`          | Declared `Type`                                      | string      | string  |
+| `vcf.header.format.ID.description`   | Declared `Description`                               | string      | string  |
+
+- IDs are case-sensitive and must be a plain identifier (`DP`, `AF`, `GT`, `CSQ`).
+- `.present` is `false` for an undeclared ID; the definition fields are an **ERROR** on an
+  undeclared ID (and `.source` / `.version` on an INFO line without them), so guard with `.present`.
+- Definition fields are compared as strings exactly as declared: `eq 0` and `eq R` both work,
+  `.` must be quoted (`'.'`), and `gt` / `lt` are not available.
+- A file whose header or records do not parse, including a truncated bgzf stream, is an **ERROR**.
+
+```text
+calls.vcf.gz      vcf.records.count               gt   0
+cohort.vcf.gz     vcf.header.samples.count        eq   96
+calls.vcf.gz      vcf.header.format.GT.present    eq   true
+calls.vcf.gz      vcf.header.info.DB.type         eq   Flag
+calls.vcf.gz      vcf.header.info.DB.description  contains  'build 129'   # quoted: space
+calls.vcf.gz      vcf.header.format.AD.number     eq   R
+annotated.vcf.gz  vcf.header.info.CSQ.source      eq   VEP
+```
+
 ## Text metrics (`text.*`)
 
 The resource is an **inline literal**, not a path. There is no I/O, so these never ERROR.

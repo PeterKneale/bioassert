@@ -35,7 +35,7 @@ samples.tsv  tsv.columns.count     eq   8
 ```
 
 - The **resource** (first token) is a file path for the `file.*`, `tsv/csv/psv.*`,
-  `bam.*`, `fasta.*` and `fastq.*` families. (`text.*` treats it as an inline literal instead.)
+  `bam.*`, `fasta.*`, `fastq.*` and `vcf.*` families. (`text.*` treats it as an inline literal instead.)
 - Lines starting with `#` are comments, blank lines are ignored, and column whitespace is free.
 - Any comparator can be prefixed with `not` (`not contains`, `not matches`, `not starts`, `not ends`) to negate it.
   On the whole-column `*.column.N.all` checks the negation is applied **per cell**, so `not contains 'X'` means
@@ -148,7 +148,11 @@ out.vcf.gz  file.size  gt  0B  if out.vcf.gz file.compression eq bgzf
   read transparently), `fastq.read.count gte N`, `fastq.read.length.max lte <kit length>`,
   `fastq.read.length.min gte <trim floor>` and `fastq.quality.encoding eq phred33`. The
   aggregates error on an invalid file, so guard them with `fastq.valid` when that should skip.
-- **VCF / generic text outputs**: `file.exists`, `file.empty eq false`, `file.lines gte N`.
+- **VCF**: `vcf.records.count gt 0` (catches a header-only "found nothing" output),
+  `vcf.header.samples.count eq N`, `vcf.header.{info,format}.<ID>.present eq true` for fields a
+  downstream step reads, and definition checks (`vcf.header.info.DP.type eq Integer`,
+  `vcf.header.format.AD.number eq R`). bgzf `.vcf.gz` is read directly.
+- **Generic text outputs**: `file.exists`, `file.empty eq false`, `file.lines gte N`.
 - **Tool logs / plain-text outputs**: `file.contents contains '<success marker>'` to confirm a completion line, and
   `file.contents not contains 'Exception'` (or `not matches 'ERROR|FATAL'`) to confirm an error word appears
   nowhere. This is the native replacement for a `grep -v` pre-step. `file.contents` reads the body into memory, so

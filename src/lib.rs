@@ -2,7 +2,7 @@
 //!
 //! The crate is organised into layers, mirroring the assertion pipeline:
 //! [`core`] (shared types and traits), the metric-executor families ([`file`],
-//! [`delimited`], [`bam`], [`fasta`], [`text`]), and [`engine`] (parsing, dispatch, and
+//! [`delimited`], [`bam`], [`fasta`], [`fastq`], [`vcf`], [`text`]), and [`engine`] (parsing, dispatch, and
 //! reporting). [`suggest`] is the inverse layer: it inspects a file and proposes a default set
 //! of assertions, reusing the same property functions the executors evaluate.
 
@@ -15,3 +15,4 @@ pub mod fastq;
 pub mod file;
 pub mod suggest;
 pub mod text;
+pub mod vcf;
