@@ -1,7 +1,7 @@
 use crate::core::BioAssertError;
 use crate::suggest::Suggestion;
 use crate::suggest::providers::{
-    BamProvider, DelimitedProvider, FastaProvider, FastqProvider, FileProvider,
+    BamProvider, DelimitedProvider, FastaProvider, FastqProvider, FileProvider, VcfProvider,
 };
 use std::path::Path;
 
@@ -33,5 +33,6 @@ pub fn providers() -> Vec<Box<dyn SuggestionProvider>> {
         Box::new(BamProvider),
         Box::new(FastaProvider),
         Box::new(FastqProvider),
+        Box::new(VcfProvider),
     ]
 }

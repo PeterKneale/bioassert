@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 `bioassert` is a Rust CLI tool for asserting properties of resources using a simple declarative syntax, designed to
 validate pipeline outputs in bioinformatics workflows. The primary resource is a file, but the first token of an
 assertion is a generic resource locator whose meaning is decided by the metric namespace (`file.*`, `tsv.*`, `bam.*`,
-`fasta.*`, `fastq.*` treat it as a path; `text.*` treats it as an inline literal). It is a single crate that builds both
-a library (`src/lib.rs`) and a binary (`src/main.rs`); only the `bioassert` crate is published.
+`fasta.*`, `fastq.*`, `vcf.*` treat it as a path; `text.*` treats it as an inline literal). It is a single crate that
+builds both a library (`src/lib.rs`) and a binary (`src/main.rs`); only the `bioassert` crate is published.
 
 ## Commands
 
@@ -106,14 +106,28 @@ string that the matched executor interprets.
    and carries the reason as the result's `detail`; the aggregates go through `scan_valid` and are an ERROR with
    the same reason on such a file, so `fastq.valid` is their guard. See `specs/fastq.md`.
 
-7. **`src/text/`** — inline text resource executors under the `text.*` namespace: `value` (`text.value`, the literal
+7. **`src/vcf/`** — VCF metric executors built on `noodles-vcf`: `count` (`vcf.records.count`) and `header`
+   (`vcf.header.{info,format}.<ID>.present`, `vcf.header.samples.count`, and the definition fields
+   `vcf.header.{info,format}.<ID>.{number,type,description}` plus INFO-only `vcf.header.info.<ID>.{source,version}`).
+   `functions.rs` is
+   the only place that touches `noodles::vcf`. Files are opened with noodles' `Builder::build_from_path`, which picks
+   bgzf from a `.gz`/`.bgz` extension (no magic-byte sniff, no plain gzip). `read_header` caches the parsed header per
+   path and stops after `#CHROM`; `scan` caches the record count per path. IDs are case-sensitive, an undeclared ID
+   is `false`, and any open, header or record error (including truncated bgzf) is an ERROR prefixed with its location
+   (`invalid VCF header: ...`, `record N: ...`). The definition fields are strings as declared (`functions::definition`
+   renders noodles' `Number` enum back to its header token, since noodles has no `Display` for it), and an undeclared
+   ID is an ERROR for them, unlike `.present`; `source`/`version` come from noodles' `other_fields()` and are an
+   ERROR when the INFO line lacks them. Note noodles' header reader peeks the first record byte, so a
+   truncation inside the first records block breaks the header metrics too. See `specs/vcf.md`.
+
+8. **`src/text/`** — inline text resource executors under the `text.*` namespace: `value` (`text.value`, the literal
    compared as a string) and `length` (`text.length`, its character count compared numerically). The resource is the
    assertion's first token taken verbatim (after central quote-stripping), so there is no I/O and the metrics never
    produce the "could not open" ERROR; they only PASS or FAIL. Same `executor.rs` + `functions.rs` shape as the other
    families. Useful as a guard input, with the caveat that a guard comparing literals known at generation time decides
    little the generator could not.
 
-8. **`src/engine/`** — ties it together:
+9. **`src/engine/`** — ties it together:
     - `assertions.pest` — PEG grammar defining the assertion syntax (referenced as
       `#[grammar = "engine/assertions.pest"]`)
     - `parser.rs` — wraps the PEG parser into `Assertion` structs; `parse_assertion` handles a single assertion,
@@ -123,25 +137,25 @@ string that the matched executor interprets.
     - `executor.rs` — `execute_all` / `execute`, which try each `*Executor` in turn and build an `AssertionReport`
     - `report.rs` — `AssertionReport`, `AssertionResult`, `Outcome`
 
-9. **`src/suggest/`** — the inverse of evaluation: inspects a file and proposes a default set of assertions, written
+10. **`src/suggest/`** — the inverse of evaluation: inspects a file and proposes a default set of assertions, written
    to `<file>.assertions.txt` (the same format `run` consumes). `suggestion.rs` (the `Suggestion` line type, its
    `render`, and the `band` helper for the +/- 50% bounds), `provider.rs` (the `SuggestionProvider` trait and the
    ordered `providers()` registry, mirroring the executor dispatch order), `orchestrator.rs` (`suggest()` returning a
-   `SuggestResult`), and `providers/{file,delimited,bam,fasta,fastq}.rs` (one provider per resource family, each reusing
-   that family's property functions). The proposals are heuristic guesses from the file's current state, not verified
-   expectations, hence "suggest"; the author reviews and tightens them. See `specs/suggest.md`.
+   `SuggestResult`), and `providers/{file,delimited,bam,fasta,fastq,vcf}.rs` (one provider per resource family, each
+   reusing that family's property functions). The proposals are heuristic guesses from the file's current state, not
+   verified expectations, hence "suggest"; the author reviews and tightens them. See `specs/suggest.md`.
 
-10. **Binary** (`src/main.rs`, `src/cli.rs`, `src/report.rs`) — `clap` derive API with three subcommands, `assert`
+11. **Binary** (`src/main.rs`, `src/cli.rs`, `src/report.rs`) — `clap` derive API with three subcommands, `assert`
    (single string), `run` (path to assertions file), and `suggest` (inspect a file and write suggested assertions).
    `src/report.rs` is the console/file presentation layer; the binary reaches the library modules via the
    `bioassert::` crate path.
 
 ## Adding a new metric
 
-1. Add a submodule under `src/file/`, `src/delimited/`, `src/bam/`, `src/fasta/`, `src/fastq/`, or `src/text/` (or a
-   new resource family directory) with a `*Executor` implementing `core::AssertionExecutor` (`executor.rs` for
-   parsing/dispatch, `functions.rs` for the work). A file-backed executor reads `request.path()`; a non-file family
-   (like `text`) reads `request.locator` directly.
+1. Add a submodule under `src/file/`, `src/delimited/`, `src/bam/`, `src/fasta/`, `src/fastq/`, `src/vcf/`, or
+   `src/text/` (or a new resource family directory) with a `*Executor` implementing `core::AssertionExecutor`
+   (`executor.rs` for parsing/dispatch, `functions.rs` for the work). A file-backed executor reads `request.path()`; a
+   non-file family (like `text`) reads `request.locator` directly.
 2. Re-export the new `*Executor` from that module's `mod.rs`.
 3. Add a `try_parse` dispatch line in `src/engine/executor.rs`.
 4. Extend `src/engine/assertions.pest` if new metric or value syntax is needed. The `metric` rule already accepts any
@@ -157,9 +171,9 @@ call `core::strip_quotes` to unwrap them.
 ## Resource types
 
 The first token of an assertion is a resource locator, not necessarily a file path. Its type is decided by the metric
-namespace, never by inspecting the locator: `file.*`, `tsv.*`, `bam.*`, `fasta.*` and `fastq.*` read the locator as a
-path (`request.path()`), while `text.*` reads it verbatim (`request.locator`) as an inline literal. There is no
-per-resource prefix on the locator, the metric's first segment already names the type. A mismatched pairing (e.g.
+namespace, never by inspecting the locator: `file.*`, `tsv.*`, `bam.*`, `fasta.*`, `fastq.*` and `vcf.*` read the
+locator as a path (`request.path()`), while `text.*` reads it verbatim (`request.locator`) as an inline literal. There
+is no per-resource prefix on the locator, the metric's first segment already names the type. A mismatched pairing (e.g.
 `file.size` on a URL-looking locator) simply errors when the executor tries to open it.
 
 The `text` family supports `text.value` (string comparison against the literal) and `text.length` (its character count,
@@ -209,14 +223,16 @@ bioassert suggest reads.tsv --force      # overwrite an existing output
 - The output is ordinary assertion syntax with `#` comments, so `run` consumes it directly (the round-trip is an
   integration test). It opens with a two-line provenance banner, then one `# <prefix>` group per contributing family.
 - Each family is a `SuggestionProvider` (`src/suggest/providers/`); `providers()` runs them broadest-first (file,
-  delimited, bam, fasta, fastq), mirroring the executor dispatch order. A provider that does not handle the file is
+  delimited, bam, fasta, fastq, vcf), mirroring the executor dispatch order. A provider that does not handle the file is
   skipped; one that handles it but cannot read its properties records a warning (stderr) and is skipped, and the rest
   still contribute.
 - Defaults: every file gets `file.exists eq true` and `file.size gt 0B`. Schema-like counts are pinned with `eq`
-  (delimited columns, fasta records, bam `@SQ`); quantities that vary run to run get a +/- 50% band of a `gte` lower
-  bound and an `lte` upper bound (delimited rows, fasta total length, fastq read count). A fastq file also gets
-  `fastq.valid eq true`, its current shortest and longest read as bounds, and its quality encoding when not
-  ambiguous. These are guesses from the current file, not verified expectations.
+  (delimited columns, fasta records, bam `@SQ`, vcf samples); quantities that vary run to run get a +/- 50% band of a
+  `gte` lower bound and an `lte` upper bound (delimited rows, fasta total length, fastq read count, vcf record count).
+  A fastq file also gets `fastq.valid eq true`, its current shortest and longest read as bounds, and its quality
+  encoding when not ambiguous. A vcf file also gets `vcf.header.format.<ID>.present eq true` for each declared FORMAT
+  ID the grammar can name (INFO IDs are skipped, an annotated file declares dozens). These are guesses from the current
+  file, not verified expectations.
 - Exit codes: `0` on success, `2` on a fatal error (output exists without `--force`, write fails, or nothing could be
   suggested). Warnings alone keep the exit code `0`. The full design is in `specs/suggest.md`.
 

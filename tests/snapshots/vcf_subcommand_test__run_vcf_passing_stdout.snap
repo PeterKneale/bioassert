@@ -1,0 +1,32 @@
+---
+source: tests/vcf_subcommand_test.rs
+expression: stdout(&output)
+---
+PASS. Expected tests/data/sample.vcf vcf.records.count eq 5, got 5
+PASS. Expected tests/data/sample.vcf.gz vcf.records.count eq 5, got 5
+PASS. Expected tests/data/sample.vcf.gz file.compression eq bgzf, got bgzf
+PASS. Expected tests/data/header_only.vcf vcf.records.count eq 0, got 0
+PASS. Expected tests/data/sites_only.vcf vcf.records.count eq 5, got 5
+PASS. Expected tests/data/sample.vcf vcf.header.info.DP.present eq true, got true
+PASS. Expected tests/data/sample.vcf vcf.header.info.AF.present eq true, got true
+PASS. Expected tests/data/sample.vcf vcf.header.info.CSQ.present eq false, got false
+PASS. Expected tests/data/sample.vcf vcf.header.info.dp.present eq false, got false
+PASS. Expected tests/data/sample.vcf.gz vcf.header.format.GT.present eq true, got true
+PASS. Expected tests/data/sample.vcf.gz vcf.header.format.AD.present eq true, got true
+PASS. Expected tests/data/sample.vcf.gz vcf.header.format.PL.present eq false, got false
+PASS. Expected tests/data/sample.vcf vcf.header.samples.count eq 2, got 2
+PASS. Expected tests/data/sites_only.vcf vcf.header.samples.count eq 0, got 0
+PASS. Expected tests/data/truncated.vcf.gz vcf.header.samples.count eq 2, got 2
+PASS. Expected tests/data/malformed_record.vcf vcf.header.format.GT.present eq true, got true
+PASS. Expected tests/data/sample.vcf vcf.records.count gt 0, got 5
+SKIP. Skipped (condition not met): tests/data/sample.vcf vcf.header.info.CSQ.present eq true, got false
+PASS. Expected tests/data/definitions.vcf vcf.header.info.DB.number eq 0, got 0
+PASS. Expected tests/data/definitions.vcf vcf.header.info.DB.type eq Flag, got Flag
+PASS. Expected tests/data/definitions.vcf vcf.header.info.DB.description contains 'build 129', got dbSNP membership, build 129
+PASS. Expected tests/data/definitions.vcf vcf.header.info.CSQ.number eq '.', got .
+PASS. Expected tests/data/definitions.vcf vcf.header.info.DP.type ne Integer, got String
+PASS. Expected tests/data/definitions.vcf vcf.header.format.AD.number eq R, got R
+PASS. Expected tests/data/definitions.vcf vcf.header.format.AD.type eq Integer, got Integer
+SKIP. Skipped (condition not met): tests/data/definitions.vcf vcf.header.info.AF.present eq true, got false
+PASS. Expected tests/data/definitions.vcf vcf.header.info.CSQ.source eq VEP, got VEP
+PASS. Expected tests/data/definitions.vcf vcf.header.info.CSQ.version eq 110, got 110
