@@ -22,7 +22,7 @@ score summaries were considered and left out for now.
 - **No grammar change.** `fastq.valid` is an ordinary two-segment metric.
 - **Executor contract** (`src/core/executor.rs`): `try_parse` then `execute` returning `{ success, actual }`.
 - **Transparent gzip.** Nearly every real FASTQ is `.fastq.gz`. The executor sniffs the leading magic bytes through
-  the detection in `src/file/compression` (never the extension) and wraps the reader in a `flate2`
+  the detection in `src/resources/file/compression` (never the extension) and wraps the reader in a `flate2`
   `MultiGzDecoder` for `gzip` and `bgzf`. Other compressions (`bzip2`, `xz`, `zstd`, `zip`) are an **error**, since
   the file may well be valid and a `false` would mislead.
 - **noodles-fastq behaviour** (`noodles` meta-crate, `fastq` feature). `Reader::read_record` checks the `@` and `+`
@@ -101,17 +101,17 @@ Conditions that make a file invalid, each with the record index (0-based) and st
 ## Implementation
 
 - `Cargo.toml`: add the `fastq` feature to `noodles` and the `flate2` dependency.
-- `src/fastq/mod.rs`, `src/fastq/functions.rs`: `FastqScan { reads, invalid: Option<String> }`, a thread-local
-  cache keyed by path (as for `src/fasta/functions.rs`), `scan(path)`, and the private `open` (compression sniff
+- `src/resources/fastq/mod.rs`, `src/resources/fastq/functions.rs`: `FastqScan { reads, invalid: Option<String> }`, a thread-local
+  cache keyed by path (as for `src/resources/fasta/functions.rs`), `scan(path)`, and the private `open` (compression sniff
   plus decoder) and `validate` (the record loop). `functions.rs` is the only place that touches `noodles::fastq`
   and `flate2`.
-- `src/fastq/valid/executor.rs`: `FastqValidExecutor`, matching exactly `fastq.valid` and comparing the boolean.
-- `src/fastq/count/executor.rs` (`fastq.read.count`, `fastq.length`), `src/fastq/read_length/executor.rs`
-  (`fastq.read.length.min`, `.max`) and `src/fastq/quality/executor.rs` (`fastq.quality.encoding`) read the same
+- `src/resources/fastq/valid/executor.rs`: `FastqValidExecutor`, matching exactly `fastq.valid` and comparing the boolean.
+- `src/resources/fastq/count/executor.rs` (`fastq.read.count`, `fastq.length`), `src/resources/fastq/read_length/executor.rs`
+  (`fastq.read.length.min`, `.max`) and `src/resources/fastq/quality/executor.rs` (`fastq.quality.encoding`) read the same
   cached summary through `scan_valid`, which turns an invalid scan into an error carrying the reason.
-- `src/file/compression` exposes `detect_compression` and `Compression` crate-wide so the sniff is shared.
+- `src/resources/file/compression` exposes `detect_compression` and `Compression` crate-wide so the sniff is shared.
 - `src/engine/executor.rs`: dispatch line after the fasta executors.
-- `src/suggest/providers/fastq.rs`: `FastqProvider` handles `.fastq`, `.fq`, `.fastq.gz` and `.fq.gz` and emits
+- `src/resources/fastq/suggest.rs`: `FastqProvider` handles `.fastq`, `.fq`, `.fastq.gz` and `.fq.gz` and emits
   `fastq.valid eq true` whether or not the file currently passes. When it does, it adds a +/- 50% band on
   `fastq.read.count`, the current shortest and longest read as `gte`/`lte` bounds, and
   `fastq.quality.encoding eq <label>` when the label is not `ambiguous`.
@@ -121,9 +121,9 @@ Conditions that make a file invalid, each with the record index (0-based) and st
 - Unit tests in `functions.rs` drive `validate` over in-memory bytes for every invalid condition above plus the
   valid edge cases (no trailing newline, CRLF, empty file, empty sequence), and `scan` over temp files for gzip,
   truncated gzip, unsupported compression and caching.
-- Fixtures in `tests/data/`: `sample.fastq` (three Illumina-style reads of 100, 20 and 8 bases, phred33) and its
+- Fixtures in `tests/resources/fastq/data/`: `sample.fastq` (three Illumina-style reads of 100, 20 and 8 bases, phred33) and its
   `gzip -n` twin, `truncated.fastq` (the first six lines), `truncated.fastq.gz` (the gzip with its last 20 bytes
   removed), `mismatch.fastq`, `empty.fastq`, `phred64.fastq` and `ambiguous.fastq`.
-- `tests/fastq_subcommand_test.rs` runs `tests/data/fastq_assertions.txt` end to end (snapshot) and covers the
+- `tests/resources/fastq/mod.rs` runs `tests/resources/fastq/data/fastq_assertions.txt` end to end (snapshot) and covers the
   exit codes for a FAIL, a missing file and an unsupported compression, and a guard that skips on an invalid file.
-- `tests/suggest_subcommand_test.rs` snapshots the suggestion for `sample.fastq.gz`.
+- `tests/suggest/main.rs` snapshots the suggestion for `sample.fastq.gz`.

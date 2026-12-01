@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn sample_fasta_three_records_length_42() {
         let suggestions = FastaProvider
-            .suggest(Path::new("tests/data/sample.fasta"))
+            .suggest(Path::new("tests/resources/fasta/data/sample.fasta"))
             .unwrap();
         assert_eq!(suggestions.len(), 3);
         assert_eq!(suggestions[0].metric, "fasta.seq.count");
@@ -87,7 +87,7 @@ mod tests {
     #[test]
     fn empty_fasta_zero_records_degenerate_band() {
         let suggestions = FastaProvider
-            .suggest(Path::new("tests/data/empty.fasta"))
+            .suggest(Path::new("tests/resources/fasta/data/empty.fasta"))
             .unwrap();
         assert_eq!(suggestions[0].expected, "0");
         assert_eq!(suggestions[1].expected, "0");

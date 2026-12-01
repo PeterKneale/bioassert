@@ -99,7 +99,7 @@ mod tests {
     use std::io::Write;
     use tempfile::NamedTempFile;
 
-    // Mirrors specs/fasta.md and the committed tests/data/sample.fasta fixture:
+    // Mirrors specs/fasta.md and the committed tests/resources/fasta/data/sample.fasta fixture:
     // chr1 (28 bases over two lines), chr2 (no description, 10 bases),
     // NC_000001.11 (4 bases); total 42.
     const SAMPLE_FASTA: &str = "\

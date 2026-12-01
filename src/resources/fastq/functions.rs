@@ -248,13 +248,13 @@ mod tests {
     #[test]
     fn scan_valid_errors_with_the_reason() {
         clear_cache();
-        let err = scan_valid(Path::new("tests/data/truncated.fastq")).unwrap_err();
+        let err = scan_valid(Path::new("tests/resources/fastq/data/truncated.fastq")).unwrap_err();
         assert_eq!(err.source.kind(), io::ErrorKind::InvalidData);
         assert_eq!(
             err.to_string(),
-            "tests/data/truncated.fastq: record 1 (line 5): unexpected end of file"
+            "tests/resources/fastq/data/truncated.fastq: record 1 (line 5): unexpected end of file"
         );
-        assert!(scan_valid(Path::new("tests/data/sample.fastq")).is_ok());
+        assert!(scan_valid(Path::new("tests/resources/fastq/data/sample.fastq")).is_ok());
     }
 
     #[test]
@@ -384,14 +384,14 @@ mod tests {
     #[test]
     fn scan_rejects_unsupported_compression() {
         clear_cache();
-        let err = scan(Path::new("tests/data/plain.txt.bz2")).unwrap_err();
+        let err = scan(Path::new("tests/resources/file/data/plain.txt.bz2")).unwrap_err();
         assert_eq!(err.source.kind(), io::ErrorKind::Unsupported);
     }
 
     #[test]
     fn scan_errors_on_missing_file() {
         clear_cache();
-        assert!(scan(Path::new("tests/data/missing.fastq")).is_err());
+        assert!(scan(Path::new("tests/resources/fastq/data/missing.fastq")).is_err());
     }
 
     #[test]

@@ -228,7 +228,7 @@ sample.tsv       vcf.header.samples.count        eq   1                     # ER
 ## Implementation
 
 - `Cargo.toml`: add the `vcf` feature to `noodles`.
-- `src/vcf/mod.rs`, `src/vcf/functions.rs`: `functions.rs` is the only place that touches `noodles::vcf`.
+- `src/resources/vcf/mod.rs`, `src/resources/vcf/functions.rs`: `functions.rs` is the only place that touches `noodles::vcf`.
     - `read_header(path) -> Result<Rc<vcf::Header>, FileError>`, opening through `build_from_path` and caching per
       path.
     - `scan(path) -> Result<Rc<VcfScan>, FileError>` with `VcfScan { records: u64 }`, cached per path, and a private
@@ -243,13 +243,13 @@ sample.tsv       vcf.header.samples.count        eq   1                     # ER
     - `contig_count(header)`, `contigs_length(header) -> Result<u64, String>` (the error names the first contig
       without a length), `contig_present(header, id)`, and `contig(header, ContigRef::Id(id) | ContigRef::Index(n))
       -> Option<ContigDef>` where `ContigDef { id, length, md5, url, assembly }` holds `id` and the optional fields.
-- `src/vcf/count/executor.rs`: `VcfCountExecutor`, matching exactly `vcf.records.count` and comparing an integer.
-- `src/vcf/header/executor.rs`:
+- `src/resources/vcf/count/executor.rs`: `VcfCountExecutor`, matching exactly `vcf.records.count` and comparing an integer.
+- `src/resources/vcf/header/executor.rs`:
     - `VcfHeaderPresentExecutor`, matching `vcf.header.{info,format}.<ID>.present` and comparing a boolean.
     - `VcfHeaderSampleCountExecutor`, matching exactly `vcf.header.samples.count` and comparing an integer.
     - `VcfHeaderFieldExecutor`, matching `vcf.header.{info,format}.<ID>.{number,type,description}` and
       `vcf.header.info.<ID>.{source,version}`, and comparing a string through `Comparator::compare_string`.
-- `src/vcf/contig/executor.rs`:
+- `src/resources/vcf/contig/executor.rs`:
     - `VcfContigsExecutor`, matching exactly `vcf.header.contigs.count` and `vcf.header.contigs.length`, comparing
       an integer.
     - `VcfContigPresentExecutor`, matching `vcf.header.contig.<ID>.present`, comparing a boolean.
@@ -257,7 +257,7 @@ sample.tsv       vcf.header.samples.count        eq   1                     # ER
       `vcf.header.contigs.<n>.{id,length}`, comparing `length` as an integer and the rest as strings.
 - `src/lib.rs`: `pub mod vcf;`.
 - `src/engine/executor.rs`: dispatch lines after the fastq executors.
-- `src/suggest/providers/vcf.rs`: `VcfProvider`, registered last in `providers()`. Handles `.vcf`, `.vcf.gz` and
+- `src/resources/vcf/suggest.rs`: `VcfProvider`, registered last in `providers()`. Handles `.vcf`, `.vcf.gz` and
   `.vcf.bgz` by name (as the fastq provider does). It emits, in order, `vcf.header.samples.count eq <n>`, a
   `vcf.header.format.<ID>.present eq true` for each declared FORMAT ID the grammar can name, and a +/- 50% band on
   `vcf.records.count` through `band`, then `vcf.header.contigs.count eq <n>` and, when every contig has a length,
@@ -273,7 +273,7 @@ sample.tsv       vcf.header.samples.count        eq   1                     # ER
 Tests sit at one seam, the CLI: they run the compiled binary against fixtures, so they cover dispatch, messages and
 exit codes together.
 
-- `tests/vcf_subcommand_test.rs`, through `assert`:
+- `tests/resources/vcf/mod.rs`, through `assert`:
     - records: plain and bgzf counts, a header-only file, and the error message for a malformed record, a non-VCF, a
       truncated bgzf, plain gzip and a missing file
     - presence: declared, undeclared and case-mismatched INFO IDs, FORMAT IDs, and that an INFO ID is not a FORMAT ID
@@ -287,10 +287,10 @@ exit codes together.
       position, and as errors an undeclared ID, an out-of-range position, a contig without a length, and the summed
       length when one contig has none
     - header metrics on files with broken records, and `.present` guards that skip
-- Through `run`: `tests/data/vcf_assertions.txt`, all passing, snapshotted.
-- `tests/suggest_subcommand_test.rs`: the suggested lines for `sample.vcf.gz`, a snapshot of the whole output, a
+- Through `run`: `tests/resources/vcf/data/vcf_assertions.txt`, all passing, snapshotted.
+- `tests/suggest/main.rs`: the suggested lines for `sample.vcf.gz`, a snapshot of the whole output, a
   round trip through `run`, and that `contigs.vcf` gets a contig count but no summed length.
-- Fixtures in `tests/data/`:
+- Fixtures in `tests/resources/vcf/data/`:
     - `sample.vcf`: a VCFv4.2 header with two contigs, `DP` and `AF` INFO, `GT` and `AD` FORMAT, two samples and five
       records; `sample.vcf.gz` is its `bgzip` twin
     - `header_only.vcf`, `sites_only.vcf`, and `malformed_record.vcf` (a three-column third record)

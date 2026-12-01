@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn sample_fastq_suggests_full_set() {
         let suggestions = FastqProvider
-            .suggest(Path::new("tests/data/sample.fastq"))
+            .suggest(Path::new("tests/resources/fastq/data/sample.fastq"))
             .unwrap();
         let lines: Vec<(&str, &str, &str)> = suggestions
             .iter()
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn invalid_file_suggests_only_the_validity_check() {
         let suggestions = FastqProvider
-            .suggest(Path::new("tests/data/truncated.fastq"))
+            .suggest(Path::new("tests/resources/fastq/data/truncated.fastq"))
             .unwrap();
         assert_eq!(suggestions.len(), 1);
         assert_eq!(suggestions[0].metric, "fastq.valid");
@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn ambiguous_encoding_is_not_suggested() {
         let suggestions = FastqProvider
-            .suggest(Path::new("tests/data/ambiguous.fastq"))
+            .suggest(Path::new("tests/resources/fastq/data/ambiguous.fastq"))
             .unwrap();
         assert!(
             suggestions
@@ -147,7 +147,7 @@ mod tests {
     fn errors_on_missing_file() {
         assert!(
             FastqProvider
-                .suggest(Path::new("tests/data/missing.fastq"))
+                .suggest(Path::new("tests/resources/fastq/data/missing.fastq"))
                 .is_err()
         );
     }

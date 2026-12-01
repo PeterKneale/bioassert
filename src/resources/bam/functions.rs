@@ -122,7 +122,7 @@ pub(crate) mod test_support {
     use noodles::{bam, sam};
     use tempfile::NamedTempFile;
 
-    // Mirrors specs/bam.md and the committed tests/data/sample.bam fixture.
+    // Mirrors specs/bam.md and the committed tests/resources/bam/data/sample.bam fixture.
     pub const SAMPLE_SAM: &str = "\
 @HD\tVN:1.6\tSO:coordinate
 @SQ\tSN:chr1\tLN:248956422

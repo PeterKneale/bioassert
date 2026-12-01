@@ -178,9 +178,13 @@ mod tests {
 
     #[test]
     fn guard_satisfied_runs_the_assertion() {
-        let guard = bool_guard(false, "tests/data/example.tsv", "file.exists");
+        let guard = bool_guard(
+            false,
+            "tests/resources/delimited/data/example.tsv",
+            "file.exists",
+        );
         let result = execute(assertion(
-            "tests/data/example.tsv",
+            "tests/resources/delimited/data/example.tsv",
             "tsv.columns.count",
             "eq",
             "3",
@@ -191,9 +195,13 @@ mod tests {
 
     #[test]
     fn guard_satisfied_can_still_fail() {
-        let guard = bool_guard(false, "tests/data/example.tsv", "file.exists");
+        let guard = bool_guard(
+            false,
+            "tests/resources/delimited/data/example.tsv",
+            "file.exists",
+        );
         let result = execute(assertion(
-            "tests/data/example.tsv",
+            "tests/resources/delimited/data/example.tsv",
             "tsv.columns.count",
             "eq",
             "99",
@@ -205,9 +213,13 @@ mod tests {
     #[test]
     fn guard_not_satisfied_skips() {
         // file.exists on a missing file is false, so the guard is not satisfied
-        let guard = bool_guard(false, "tests/data/missing.tsv", "file.exists");
+        let guard = bool_guard(
+            false,
+            "tests/resources/delimited/data/missing.tsv",
+            "file.exists",
+        );
         let result = execute(assertion(
-            "tests/data/missing.tsv",
+            "tests/resources/delimited/data/missing.tsv",
             "tsv.columns.count",
             "eq",
             "3",
@@ -219,9 +231,13 @@ mod tests {
     #[test]
     fn unless_skips_when_the_condition_holds() {
         // empty_file.txt is empty, so file.empty holds and `unless` skips
-        let guard = bool_guard(true, "tests/data/empty_file.txt", "file.empty");
+        let guard = bool_guard(
+            true,
+            "tests/resources/file/data/empty_file.txt",
+            "file.empty",
+        );
         let result = execute(assertion(
-            "tests/data/empty_file.txt",
+            "tests/resources/file/data/empty_file.txt",
             "file.lines",
             "gt",
             "0",
@@ -235,14 +251,14 @@ mod tests {
         let guard = Guard {
             negate: false,
             condition: Condition {
-                file: "tests/data/missing.tsv".to_string(),
+                file: "tests/resources/delimited/data/missing.tsv".to_string(),
                 metric: "file.size".to_string(),
                 comparator: "gt".to_string(),
                 expected: "0B".to_string(),
             },
         };
         let result = execute(assertion(
-            "tests/data/example.tsv",
+            "tests/resources/delimited/data/example.tsv",
             "tsv.lines.count",
             "gt",
             "0",
@@ -259,9 +275,13 @@ mod tests {
     #[test]
     fn guard_with_a_non_boolean_value_errors() {
         // a numeric metric cannot be compared against `eq true`
-        let guard = bool_guard(false, "tests/data/example.tsv", "tsv.columns.count");
+        let guard = bool_guard(
+            false,
+            "tests/resources/delimited/data/example.tsv",
+            "tsv.columns.count",
+        );
         let result = execute(assertion(
-            "tests/data/example.tsv",
+            "tests/resources/delimited/data/example.tsv",
             "tsv.lines.count",
             "gt",
             "0",
@@ -273,7 +293,7 @@ mod tests {
     #[test]
     fn assertion_without_a_guard_runs_normally() {
         let result = execute(assertion(
-            "tests/data/example.tsv",
+            "tests/resources/delimited/data/example.tsv",
             "tsv.columns.count",
             "eq",
             "3",

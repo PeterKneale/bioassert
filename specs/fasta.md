@@ -21,7 +21,7 @@ The intended outcome: a user can write checks like `ref.fasta fasta.seq.count eq
   which already accepts any dot-separated chain of identifiers/numbers (e.g. `fasta.seq.0.length`). Executors do all
   real
   parsing in `try_parse` via `metric.split('.')` + slice matching — the same pattern `DelimitedCellExecutor`
-  (`src/delimited/cell/executor.rs`) and the BAM executors use.
+  (`src/resources/delimited/cell/executor.rs`) and the BAM executors use.
 - **Values with special characters must be quoted.** The grammar's bare string is `ASCII_ALPHANUMERIC+` only, so
   `chr1` works unquoted but `NC_000001.11` (dots), `Homo sapiens chromosome 1` (spaces), and descriptions need
   single/double quotes. The grammar already supports quoted strings, so this is a documentation note, not a code change.
@@ -50,7 +50,7 @@ The intended outcome: a user can write checks like `ref.fasta fasta.seq.count eq
   the obvious next additions.
 - **Cache a digest, not the sequences.** A `run` over an assertions file typically issues many `fasta.*`
   assertions against the same file. Re-reading the file for each would be wasteful, but caching the parsed
-  sequences would be ruinous — a reference genome is gigabytes. So `src/fasta/functions.rs` reads each file once
+  sequences would be ruinous — a reference genome is gigabytes. So `src/resources/fasta/functions.rs` reads each file once
   and caches only a per-record digest `{ name: String, description: Option<String>, length: u64 }`, never the
   sequence bytes. See "Record caching" below.
 - **Namespaced under `fasta.seq.*`** for per-record metrics, with `fasta.length` as a whole-file aggregate. A FASTA
@@ -166,10 +166,10 @@ Add the `fasta` feature to the existing `noodles` dependency:
 noodles = { version = "0.111", features = ["bam", "sam", "fasta"] }
 ```
 
-### 2. New module `src/fasta/` (mirrors `src/bam/`)
+### 2. New module `src/resources/fasta/` (mirrors `src/resources/bam/`)
 
-- `src/fasta/mod.rs` — declares submodules and re-exports the executors.
-- `src/fasta/functions.rs` — shared noodles work, the single place that touches the crate:
+- `src/resources/fasta/mod.rs` — declares submodules and re-exports the executors.
+- `src/resources/fasta/functions.rs` — shared noodles work, the single place that touches the crate:
     - A digest type, e.g.
       `pub struct FastaRecord { pub name: String, pub description: Option<String>, pub length: u64 }`.
     - `read_records(file: &Path) -> Result<Rc<Vec<FastaRecord>>, FileError>` — **cached** (see "Record caching");
@@ -180,10 +180,10 @@ noodles = { version = "0.111", features = ["bam", "sam", "fasta"] }
       `record_name(records, n) -> Option<String>`, `record_description(records, n) -> Option<String>`,
       `record_length(records, n) -> Option<u64>`.
     - every `fasta.*` executor's `execute` calls `read_records` and then a helper; none open the file directly.
-- `src/fasta/count/executor.rs` — `FastaCountExecutor`: `try_parse` matches `[ "fasta", "seq", "count" ]` and
+- `src/resources/fasta/count/executor.rs` — `FastaCountExecutor`: `try_parse` matches `[ "fasta", "seq", "count" ]` and
   `[ "fasta", "length" ]`; `execute` returns `Value::from_integer(expected)` numeric-compared against the count /
   total length.
-- `src/fasta/sequence/executor.rs` — two executors (exact-shape `try_parse`, so dispatch order is irrelevant):
+- `src/resources/fasta/sequence/executor.rs` — two executors (exact-shape `try_parse`, so dispatch order is irrelevant):
     - `FastaSequenceFieldExecutor`: `[ "fasta", "seq", n, field ]` for `field ∈ {name, description}` →
       `StringValue` + `compare_string`, errors if absent; and `field == "length"` → `IntegerValue` +
       numeric `compare`, errors if the index is out of range. (One executor branching on `field`, since all three
@@ -192,11 +192,11 @@ noodles = { version = "0.111", features = ["bam", "sam", "fasta"] }
       `[ "fasta", "seq", n, "description", "present" ]` → `Value::from_boolean(expected)` compared against the boolean.
 
 Each `executor.rs` carries a `#[cfg(test)] mod tests` of `try_parse` cases (accept valid shapes; reject bad
-prefix / unknown field / non-numeric index), matching `src/delimited/cell/executor.rs` and the BAM executor tests.
+prefix / unknown field / non-numeric index), matching `src/resources/delimited/cell/executor.rs` and the BAM executor tests.
 
 ### 3. Record caching
 
-Mirror `src/bam/functions.rs::read_header`, but cache the **digest** rather than the sequences so memory stays
+Mirror `src/resources/bam/functions.rs::read_header`, but cache the **digest** rather than the sequences so memory stays
 bounded regardless of genome size:
 
 ```rust
@@ -260,30 +260,30 @@ module declarations.
 
 ### 6. Tests
 
-**The canonical fixture is the sample file shown above**, committed verbatim as `tests/data/sample.fasta` (plain
+**The canonical fixture is the sample file shown above**, committed verbatim as `tests/resources/fasta/data/sample.fasta` (plain
 text — unlike the binary `sample.bam`, no generator binary is needed). It must encode exactly: 3 records;
 `chr1` (description `Homo sapiens chromosome 1`, length 28), `chr2` (no description, length 10),
 `NC_000001.11` (description `alternate assembly`, length 4); total length 42 — so the assertions and snapshot are
 deterministic.
 
-- **Unit tests** (`src/fasta/functions.rs`): a helper writes this exact FASTA to a `NamedTempFile`, then asserts
+- **Unit tests** (`src/resources/fasta/functions.rs`): a helper writes this exact FASTA to a `NamedTempFile`, then asserts
   each function against the known values — e.g. `record_count == 3`, `total_length == 42`,
   `record_name(r, 0) == Some("chr1")`, `record_name(r, 2) == Some("NC_000001.11")`,
   `record_description(r, 0) == Some("Homo sapiens chromosome 1")`, `record_description(r, 1) == None`,
   `record_length(r, 0) == Some(28)`, `record_present(r, 3) == false`. Each executor's `#[cfg(test)] mod tests`
   covers `try_parse` shapes.
-- **Caching test** (`src/fasta/functions.rs`): as described in "Record caching".
-- **Integration test + snapshot** (`tests/fasta_subcommand_test.rs`): mirror `tests/bam_subcommand_test.rs` /
-  `tests/run_subcommand_test.rs` — invoke the binary via
-  `CARGO_BIN_EXE_bioassert --color=never run tests/data/fasta_assertions.txt` and capture stdout with
-  `insta::assert_snapshot!`. `tests/data/fasta_assertions.txt` holds a mix of PASS, FAIL, and ERROR lines from the
+- **Caching test** (`src/resources/fasta/functions.rs`): as described in "Record caching".
+- **Integration test + snapshot** (`tests/resources/fasta/mod.rs`): mirror `tests/resources/bam/mod.rs` /
+  `tests/cli/run.rs` — invoke the binary via
+  `CARGO_BIN_EXE_bioassert --color=never run tests/resources/fasta/data/fasta_assertions.txt` and capture stdout with
+  `insta::assert_snapshot!`. `tests/resources/fasta/data/fasta_assertions.txt` holds a mix of PASS, FAIL, and ERROR lines from the
   examples above so the snapshot exercises all three outcomes and verifies the actual values are reported. Add
-  focused `assert`-subcommand cases (exit 0 / 1 / 2) like `tests/assert_subcommand_test.rs`, including the
+  focused `assert`-subcommand cases (exit 0 / 1 / 2) like `tests/cli/assert.rs`, including the
   out-of-range-index and missing-description ERROR cases.
 
 ### 7. Docs (`CLAUDE.md`)
 
-Add a `src/fasta/` bullet to the architecture section (a `fasta.seq.*` / `fasta.length` namespace built on
+Add a `src/resources/fasta/` bullet to the architecture section (a `fasta.seq.*` / `fasta.length` namespace built on
 `noodles`, with `functions.rs` the only place touching `noodles` and a path-keyed digest cache), extend "Adding a
 new metric" to mention the fasta module, and reuse the existing note that expected values containing
 non-alphanumeric characters (dots, dashes, colons, spaces) must be quoted.
@@ -292,7 +292,7 @@ non-alphanumeric characters (dots, dashes, colons, spaces) must be quoted.
 
 This consolidates the testing work implied by section 6 into a concrete inventory: the fixture files to create,
 the unit/integration tests to write, and which snapshots to accept. It follows the existing conventions in `tests/`
-(see `tests/bam_subcommand_test.rs` and `tests/run_subcommand_test.rs`): the per-feature run snapshot is driven by
+(see `tests/resources/bam/mod.rs` and `tests/cli/run.rs`): the per-feature run snapshot is driven by
 an **all-passing** assertions file (the integration test asserts exit 0), while FAIL and ERROR paths are covered by
 focused `assert`-subcommand cases checking exit codes 1 and 2.
 
@@ -300,20 +300,20 @@ focused `assert`-subcommand cases checking exit codes 1 and 2.
 
 | File                                                                   | Kind             | Tracked? | Contents                                                                                                                                                                                                                                                                                      | How generated                                                                             |
 |------------------------------------------------------------------------|------------------|----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| `tests/data/sample.fasta`                                              | fixture          | yes      | The canonical 3-record file from the examples above, verbatim: `chr1` (description `Homo sapiens chromosome 1`, 28 bases over two lines), `chr2` (no description, 10 bases), `NC_000001.11` (description `alternate assembly`, 4 bases). Total 42.                                            | Hand-authored plain text. Unlike `sample.bam`, **no generator binary** — committed as-is. |
-| `tests/data/empty.fasta`                                               | fixture          | yes      | A file with 0 records (empty, or only blank/comment lines). Exercises `fasta.seq.count eq 0` and `fasta.length eq 0`.                                                                                                                                                                         | Hand-authored (e.g. an empty file).                                                       |
-| `tests/data/fasta_assertions.txt`                                      | fixture          | yes      | An **all-passing** batch of `fasta.*` assertions against `tests/data/sample.fasta`, grouped with `#` comment headers (counts, total length, names/descriptions incl. quoted values and `contains`/`starts`/`matches`, per-record lengths, presence). Mirrors `tests/data/bam_assertions.txt`. | Hand-authored, with a header comment naming the fixture it targets.                       |
-| `tests/fasta_subcommand_test.rs`                                       | integration test | yes      | The test module below (run snapshot + focused `assert` cases). Mirrors `tests/bam_subcommand_test.rs`.                                                                                                                                                                                        | Hand-authored Rust.                                                                       |
-| `tests/snapshots/fasta_subcommand_test__run_fasta_passing_stdout.snap` | snapshot         | yes      | Captured stdout of `run tests/data/fasta_assertions.txt`.                                                                                                                                                                                                                                     | **Generated** by `cargo insta review` / `INSTA_UPDATE=always cargo test`, then committed. |
+| `tests/resources/fasta/data/sample.fasta`                                              | fixture          | yes      | The canonical 3-record file from the examples above, verbatim: `chr1` (description `Homo sapiens chromosome 1`, 28 bases over two lines), `chr2` (no description, 10 bases), `NC_000001.11` (description `alternate assembly`, 4 bases). Total 42.                                            | Hand-authored plain text. Unlike `sample.bam`, **no generator binary** — committed as-is. |
+| `tests/resources/fasta/data/empty.fasta`                                               | fixture          | yes      | A file with 0 records (empty, or only blank/comment lines). Exercises `fasta.seq.count eq 0` and `fasta.length eq 0`.                                                                                                                                                                         | Hand-authored (e.g. an empty file).                                                       |
+| `tests/resources/fasta/data/fasta_assertions.txt`                                      | fixture          | yes      | An **all-passing** batch of `fasta.*` assertions against `tests/resources/fasta/data/sample.fasta`, grouped with `#` comment headers (counts, total length, names/descriptions incl. quoted values and `contains`/`starts`/`matches`, per-record lengths, presence). Mirrors `tests/resources/bam/data/bam_assertions.txt`. | Hand-authored, with a header comment naming the fixture it targets.                       |
+| `tests/resources/fasta/mod.rs`                                       | integration test | yes      | The test module below (run snapshot + focused `assert` cases). Mirrors `tests/resources/bam/mod.rs`.                                                                                                                                                                                        | Hand-authored Rust.                                                                       |
+| `tests/resources/fasta/snapshots/resources__fasta__run_fasta_passing_stdout.snap` | snapshot         | yes      | Captured stdout of `run tests/resources/fasta/data/fasta_assertions.txt`.                                                                                                                                                                                                                                     | **Generated** by `cargo insta review` / `INSTA_UPDATE=always cargo test`, then committed. |
 
 No invalid-FASTA fixture is added: the "not valid FASTA" ERROR path reuses an existing non-FASTA fixture
-(`tests/data/empty_file.txt` or `tests/data/sample.bam`), exactly as `bam_subcommand_test.rs` reuses
-`tests/data/empty_file.txt` for its non-BAM error case. The missing-file ERROR path uses a path that does not exist
-(`tests/data/missing.fasta`), which is **not** created.
+(`tests/resources/file/data/empty_file.txt` or `tests/resources/bam/data/sample.bam`), exactly as `tests/resources/bam/mod.rs` reuses
+`tests/resources/file/data/empty_file.txt` for its non-BAM error case. The missing-file ERROR path uses a path that does not exist
+(`tests/resources/fasta/data/missing.fasta`), which is **not** created.
 
 ### Tests to write
 
-**Unit — `src/fasta/functions.rs` (`#[cfg(test)] mod tests`)**
+**Unit — `src/resources/fasta/functions.rs` (`#[cfg(test)] mod tests`)**
 
 A helper writes the canonical FASTA to a `NamedTempFile`; each test calls `clear_cache()` first so fixtures cannot
 observe each other. Assert the helpers against the known values:
@@ -328,7 +328,7 @@ observe each other. Assert the helpers against the known values:
 - `record_present(&r, 2) == true`, `record_present(&r, 3) == false`.
 - Error path: `read_records` on a path that is not valid FASTA / cannot be opened returns `Err(FileError)`.
 
-**Unit — caching (`src/fasta/functions.rs`)**
+**Unit — caching (`src/resources/fasta/functions.rs`)**
 
 `clear_cache()`, call `read_records(path)` once, then delete or rename the temp file, then call `read_records(path)`
 again: the second call still succeeds (served from cache) and returns an `Rc` that is `Rc::ptr_eq` to the first.
@@ -344,20 +344,20 @@ Also verify that a `clear_cache()` between the two calls makes the second call f
 - `FastaSequencePresentExecutor`: accepts `fasta.seq.0.present` and `fasta.seq.0.description.present`; rejects
   `fasta.seq.0.name.present`, non-numeric index, and the bare-field shapes.
 
-**Integration — `tests/fasta_subcommand_test.rs`**
+**Integration — `tests/resources/fasta/mod.rs`**
 
 Reuse the `exec(&[..])` helper from the BAM/run tests (invoke `CARGO_BIN_EXE_bioassert --color=never`):
 
-- `run_all_passing_fasta_assertions`: `run tests/data/fasta_assertions.txt` exits 0;
+- `run_all_passing_fasta_assertions`: `run tests/resources/fasta/data/fasta_assertions.txt` exits 0;
   `assert_snapshot!("run_fasta_passing_stdout", stdout)`.
-- `assert_count_passes`: `assert "tests/data/sample.fasta fasta.seq.count eq 3"` → exit 0, stdout contains `PASS.`.
+- `assert_count_passes`: `assert "tests/resources/fasta/data/sample.fasta fasta.seq.count eq 3"` → exit 0, stdout contains `PASS.`.
 - `assert_total_length_passes`: `... fasta.length eq 42` → exit 0.
 - `assert_quoted_name_passes`: `... fasta.seq.2.name eq 'NC_000001.11'` → exit 0 (quoted-value path).
 - `assert_value_fails`: `... fasta.seq.0.name eq scaffold1` → exit 1, stdout contains `FAIL.`.
 - `assert_errors_on_out_of_range_index`: `... fasta.seq.3.name eq X` → exit 2, stderr contains `ERROR.` and the
   out-of-range message.
 - `assert_errors_on_missing_description`: `... fasta.seq.1.description eq X` (chr2 has none) → exit 2, `ERROR.`.
-- `assert_errors_on_non_fasta_file`: `... tests/data/empty_file.txt fasta.seq.count eq 1` → exit 2 (or whatever the
+- `assert_errors_on_non_fasta_file`: `... tests/resources/file/data/empty_file.txt fasta.seq.count eq 1` → exit 2 (or whatever the
   noodles reader yields for non-FASTA — re-verify at implementation time).
 - `present_is_false_for_missing_description_without_error`: `... fasta.seq.1.description.present eq false` → exit 0,
   `PASS.` (the soft counterpart to the erroring value check above).
@@ -368,16 +368,16 @@ Reuse the `exec(&[..])` helper from the BAM/run tests (invoke `CARGO_BIN_EXE_bio
 Only `run_fasta_passing_stdout` is a snapshot. On first run `cargo test` creates a `.snap.new`; accept it with
 `cargo insta review` (or `INSTA_UPDATE=always cargo test`) and commit the resulting `.snap`. The FAIL/ERROR cases
 above assert exit codes and substrings rather than snapshots, so they need no `.snap` files — matching how
-`bam_subcommand_test.rs` snapshots only its passing run.
+`tests/resources/bam/mod.rs` snapshots only its passing run.
 
 ## Critical files
 
 - `Cargo.toml` — add `fasta` to the noodles features.
-- `src/fasta/{mod.rs,functions.rs,count/executor.rs,sequence/executor.rs}` — new.
+- `src/resources/fasta/{mod.rs,functions.rs,count/executor.rs,sequence/executor.rs}` — new.
 - `src/engine/executor.rs` — dispatch lines + import.
 - `src/lib.rs` — `pub mod fasta;`.
-- `tests/fasta_subcommand_test.rs`, `tests/data/sample.fasta`, `tests/data/fasta_assertions.txt`,
-  `tests/snapshots/` — new.
+- `tests/resources/fasta/mod.rs`, `tests/resources/fasta/data/sample.fasta`, `tests/resources/fasta/data/fasta_assertions.txt`,
+  `tests/resources/fasta/snapshots/` — new.
 - `CLAUDE.md` — docs.
 
 ## Verification
@@ -387,15 +387,15 @@ above assert exit codes and substrings rather than snapshots, so they need no `.
 3. `cargo insta review` (or `INSTA_UPDATE=always cargo test`) — accept the new FASTA snapshot.
 4. Manual end-to-end against the fixture:
    ```bash
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.count eq 3"                 # PASS, exit 0
-   cargo run -- assert "tests/data/sample.fasta fasta.length eq 42"                   # PASS
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.0.name eq chr1"             # PASS
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.2.name eq 'NC_000001.11'"   # PASS
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.0.length gte 20"            # PASS
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.1.description.present eq false" # PASS
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.0.name eq scaffold1"        # FAIL, exit 1
-   cargo run -- assert "tests/data/sample.fasta fasta.seq.3.name eq X"                # ERROR (out of range), exit 2
-   cargo run -- run tests/data/fasta_assertions.txt                                   # batch report
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.count eq 3"                 # PASS, exit 0
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.length eq 42"                   # PASS
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.0.name eq chr1"             # PASS
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.2.name eq 'NC_000001.11'"   # PASS
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.0.length gte 20"            # PASS
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.1.description.present eq false" # PASS
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.0.name eq scaffold1"        # FAIL, exit 1
+   cargo run -- assert "tests/resources/fasta/data/sample.fasta fasta.seq.3.name eq X"                # ERROR (out of range), exit 2
+   cargo run -- run tests/resources/fasta/data/fasta_assertions.txt                                   # batch report
    ```
 5. Confirm a value-assert on a missing description exits with ERROR while the matching `.present` check returns
    `false` (PASS against `eq false`).

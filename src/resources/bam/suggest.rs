@@ -59,7 +59,7 @@ mod tests {
     #[test]
     fn sample_bam_one_reference_at_least_one_read_group() {
         let suggestions = BamProvider
-            .suggest(Path::new("tests/data/sample.bam"))
+            .suggest(Path::new("tests/resources/bam/data/sample.bam"))
             .unwrap();
         assert_eq!(suggestions.len(), 2);
         assert_eq!(suggestions[0].metric, "bam.header.sq.count");
@@ -75,7 +75,7 @@ mod tests {
         // example.tsv is not a BAM, so reading the header fails.
         assert!(
             BamProvider
-                .suggest(Path::new("tests/data/example.tsv"))
+                .suggest(Path::new("tests/resources/delimited/data/example.tsv"))
                 .is_err()
         );
     }

@@ -1,0 +1,5 @@
+---
+source: tests/cli/run.rs
+expression: "String::from_utf8_lossy(&output.stderr)"
+---
+ERROR. unknown metric: file.explode

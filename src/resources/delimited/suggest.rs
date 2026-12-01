@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn example_tsv_three_columns_three_lines() {
         let suggestions = DelimitedProvider
-            .suggest(Path::new("tests/data/example.tsv"))
+            .suggest(Path::new("tests/resources/delimited/data/example.tsv"))
             .unwrap();
         assert_eq!(suggestions.len(), 3);
         assert_eq!(suggestions[0].metric, "tsv.columns.count");
@@ -105,7 +105,7 @@ mod tests {
     #[test]
     fn junctions_tsv_twelve_columns_four_lines() {
         let suggestions = DelimitedProvider
-            .suggest(Path::new("tests/data/junctions.tsv"))
+            .suggest(Path::new("tests/resources/delimited/data/junctions.tsv"))
             .unwrap();
         assert_eq!(suggestions[0].expected, "12");
         assert_eq!(suggestions[1].expected, "2");

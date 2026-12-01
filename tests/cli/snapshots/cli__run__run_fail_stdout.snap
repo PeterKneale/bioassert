@@ -1,0 +1,6 @@
+---
+source: tests/cli/run.rs
+expression: "String::from_utf8_lossy(&output.stdout)"
+---
+PASS. Expected tests/resources/file/data/empty_file.txt file.exists eq true, got true
+FAIL. Expected tests/resources/file/data/empty_file.txt file.lines gt 999, got 0
