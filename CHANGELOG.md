@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [7.0.0](https://github.com/PeterKneale/bioassert/compare/v6.1.0...v7.0.0) - 2026-12-02
+
+### Other
+
+- group resource families under src/resources and mirror the layout in tests ([#94](https://github.com/PeterKneale/bioassert/pull/94))
+
 ## [6.1.0](https://github.com/PeterKneale/bioassert/compare/v6.0.0...v6.1.0) - 2026-12-01
 
 ### Added
