@@ -28,7 +28,7 @@ This spec covers the design only. Implementation follows as a separate task.
   assertions file needs the KEYWORD form (`gte`, `eq`). The two must not be confused. Suggestions store
   the comparator as the keyword, not as the `Comparator` enum, so the symbol form can never leak.
 - The delimited family maps a prefix to a delimiter (`delimiter_for_prefix("tsv") -> '\t'`) in
-  `src/delimited/functions.rs`. Generation needs the reverse direction, extension to prefix. A new
+  `src/resources/delimited/functions.rs`. Generation needs the reverse direction, extension to prefix. A new
   `prefix_for_extension` helper is required. Extensions happen to equal prefixes today, but the helper
   is the seam for future aliases such as `.tab` mapping to `tsv`.
 - The metric's first segment is the provider name (`file`, `tsv`, `bam`, `fasta`). That is the grouping
@@ -124,8 +124,8 @@ pub struct Suggestion {
 
 ## Semantics
 
-- **Provider order.** An ordered registry `providers()` mirrors the dispatch order in
-  `src/engine/executor.rs`, broadest first: `FileProvider`, `DelimitedProvider`, `BamProvider`,
+- **Provider order.** An ordered registry `providers()` in `src/resources/mod.rs` mirrors the dispatch order of
+  `FAMILIES` beside it, broadest first: `FileProvider`, `DelimitedProvider`, `BamProvider`,
   `FastaProvider`. `FileProvider` handles any existing file; each format provider handles only its
   extensions. This single list is the ordering authority, so generated files and run-time dispatch
   agree on precedence.
@@ -235,7 +235,7 @@ pub fn providers() -> Vec<Box<dyn SuggestionProvider>> {
 }
 ```
 
-### 4. Providers (`src/suggest/providers/`) and `prefix_for_extension`
+### 4. Providers (`src/resources/<family>/suggest.rs`) and `prefix_for_extension`
 
 One unit struct per family, each reusing the existing property functions:
 
@@ -254,7 +254,7 @@ One unit struct per family, each reusing the existing property functions:
   then `record_count` and `total_length`, emitting the record-count and length-band suggestions.
 
 Add `pub(crate) fn prefix_for_extension(ext: &str) -> Option<&'static str>` in
-`src/delimited/functions.rs` next to `delimiter_for_prefix` (`"tsv" => "tsv"`, `"csv" => "csv"`,
+`src/resources/delimited/functions.rs` next to `delimiter_for_prefix` (`"tsv" => "tsv"`, `"csv" => "csv"`,
 `"psv" => "psv"`, else `None`). Expose any family property function currently private to `suggest` by
 making the `fn` and its submodule `pub` in the family `mod.rs`. Convert `FileError` into
 `BioAssertError` using the existing `From` impl the executors already rely on.
@@ -277,7 +277,7 @@ suggestions once, emitting a `# <prefix>` header (and a leading blank line for e
 first) whenever the metric prefix changes, then each suggestion's `render()`. Prepend the two-line
 provenance banner. Return the accumulator, the rendered body and the warnings.
 
-### 6. CLI (`src/cli.rs`)
+### 6. CLI (`src/cli/mod.rs`)
 
 Add to the `Commands` enum:
 
@@ -293,9 +293,9 @@ Suggest {
 }
 ```
 
-### 7. Output path and binary wiring (`src/report.rs`, `src/main.rs`)
+### 7. Output path and binary wiring (`src/cli/report.rs`, `src/main.rs`)
 
-Add `resolve_output_file(input: &Path, explicit: Option<PathBuf>) -> PathBuf` in `src/report.rs`
+Add `resolve_output_file(input: &Path, explicit: Option<PathBuf>) -> PathBuf` in `src/cli/report.rs`
 alongside `resolve_report_file`: return `explicit` when given, else `<input>.assertions.txt`.
 
 In `src/main.rs`, handle `Commands::Suggest` before the assertion-gathering and report pipeline:
@@ -320,14 +320,14 @@ list, and the new "Adding a new metric" interaction (a new family should also ad
   `{0, 1, 2, 3, 4, 100}`.
 - `providers/file.rs`: on a temp file with content, asserts `file.exists eq true` and `file.size gt 0B`;
   on a missing path, asserts only `file.exists eq true`.
-- `providers/delimited.rs`: on `tests/data/example.tsv` (3 columns, 3 lines) asserts
-  `tsv.columns.count eq 3`, `tsv.lines.count gte 1`, `tsv.lines.count lte 5`; on `tests/data/junctions.tsv`
+- `providers/delimited.rs`: on `tests/resources/delimited/data/example.tsv` (3 columns, 3 lines) asserts
+  `tsv.columns.count eq 3`, `tsv.lines.count gte 1`, `tsv.lines.count lte 5`; on `tests/resources/delimited/data/junctions.tsv`
   (12 columns, 4 lines) asserts `eq 12`, `gte 2`, `lte 6`; `handles` accepts `.tsv`/`.csv`/`.psv` and
-  rejects `.bam`. Add a `prefix_for_extension` mapping test in `src/delimited/functions.rs`.
-- `providers/bam.rs`: on `tests/data/sample.bam` (1 `@SQ`, 2 `@RG`) asserts `bam.header.sq.count eq 1`
+  rejects `.bam`. Add a `prefix_for_extension` mapping test in `src/resources/delimited/functions.rs`.
+- `providers/bam.rs`: on `tests/resources/bam/data/sample.bam` (1 `@SQ`, 2 `@RG`) asserts `bam.header.sq.count eq 1`
   and `bam.header.rg.count gte 1`; a non-BAM input makes `suggest` return `Err`.
-- `providers/fasta.rs`: on `tests/data/sample.fasta` (3 records, length 42) asserts `fasta.seq.count eq 3`,
-  `fasta.length gte 21`, `fasta.length lte 63`; on `tests/data/empty.fasta` asserts `seq.count eq 0` and
+- `providers/fasta.rs`: on `tests/resources/fasta/data/sample.fasta` (3 records, length 42) asserts `fasta.seq.count eq 3`,
+  `fasta.length gte 21`, `fasta.length lte 63`; on `tests/resources/fasta/data/empty.fasta` asserts `seq.count eq 0` and
   a `gte 0`/`lte 0` band.
 - `orchestrator.rs`: on a `.tsv` fixture, asserts the `file` group precedes the `tsv` group, the
   `# file` and `# tsv` headers and blank separation are present; an unknown extension yields only the
@@ -336,7 +336,7 @@ list, and the new "Adding a new metric" interaction (a new family should also ad
 
 ### Integration tests and fixtures
 
-New `tests/suggest_subcommand_test.rs`, modelled on `tests/resource_subcommand_test.rs`, running the
+New `tests/suggest/main.rs`, modelled on `tests/resources/text/mod.rs`, running the
 compiled binary with `--color=never` for determinism:
 
 - Run `suggest` against a committed fixture with `--output` into a `tempfile` directory, read the
@@ -346,33 +346,33 @@ compiled binary with `--color=never` for determinism:
 - A round-trip test: `suggest` a fixture to a temp output, then `run` that output and assert exit `0`,
   proving every suggested assertion holds against the file it was suggested from.
 
-All fixtures already exist in `tests/data/` (`sample.bam`, `sample.fasta`, `empty.fasta`, `example.tsv`,
+All fixtures already exist under `tests/resources/<family>/data/` (`sample.bam`, `sample.fasta`, `empty.fasta`, `example.tsv`,
 `example.csv`, `example.psv`, `junctions.tsv`, `empty_file.txt`). No new fixtures are required.
-Snapshots live in `tests/snapshots/` and are reviewed with `cargo insta review`.
+Snapshots live in `tests/suggest/snapshots/` and are reviewed with `cargo insta review`.
 
 ## Critical files
 
 - `src/lib.rs` (add `pub mod suggest;`)
 - `src/suggest/suggestion.rs`, `src/suggest/provider.rs`, `src/suggest/orchestrator.rs`,
-  `src/suggest/mod.rs`, `src/suggest/providers/{file,delimited,bam,fasta}.rs`,
-  `src/suggest/providers/mod.rs` (new)
-- `src/delimited/functions.rs` (add `prefix_for_extension`)
+  `src/suggest/mod.rs`, `src/resources/{file,delimited,bam,fasta}/suggest.rs`, and the `providers()` registry in
+  `src/resources/mod.rs` (new)
+- `src/resources/delimited/functions.rs` (add `prefix_for_extension`)
 - family `functions.rs`/`mod.rs` as needed to expose reused property functions
-- `src/cli.rs` (add the `Suggest` subcommand)
-- `src/report.rs` (add `resolve_output_file`)
+- `src/cli/mod.rs` (add the `Suggest` subcommand)
+- `src/cli/report.rs` (add `resolve_output_file`)
 - `src/main.rs` (add the `Suggest` arm before the report pipeline)
-- `tests/suggest_subcommand_test.rs` (new), `tests/snapshots/` (new snapshots)
+- `tests/suggest/main.rs` (new), `tests/suggest/snapshots/` (new snapshots)
 - `CLAUDE.md`, `README.md` (docs)
 
 ## Verification
 
 - `cargo test` passes, including the new unit and integration tests.
-- `cargo run -- suggest tests/data/junctions.tsv` writes `tests/data/junctions.tsv.assertions.txt`,
+- `cargo run -- suggest tests/resources/delimited/data/junctions.tsv` writes `tests/resources/delimited/data/junctions.tsv.assertions.txt`,
   prints `Wrote 5 assertions to ...`, and a second run without `--force` exits `2`.
-- `cargo run -- run tests/data/junctions.tsv.assertions.txt` exits `0`, confirming the suggested
+- `cargo run -- run tests/resources/delimited/data/junctions.tsv.assertions.txt` exits `0`, confirming the suggested
   assertions hold against their source file.
-- `cargo run -- suggest tests/data/empty_file.txt` emits only the `file` group.
-- `cargo run -- suggest tests/data/sample.bam` emits the `file` and `bam` groups with
+- `cargo run -- suggest tests/resources/file/data/empty_file.txt` emits only the `file` group.
+- `cargo run -- suggest tests/resources/bam/data/sample.bam` emits the `file` and `bam` groups with
   `bam.header.sq.count eq 1`.
 
 ## Deferred

@@ -1,5 +1,0 @@
----
-source: tests/report_test.rs
-expression: contents
----
-FAIL. Expected tests/data/empty_file.txt file.exists eq false, got true

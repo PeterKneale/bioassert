@@ -33,12 +33,12 @@ column count, but only when the file is there" becomes a single line that is hon
   60), then `dispatch` runs the matched executor and formats the message. `execute` maps the result to PASS / FAIL,
   and any `BioAssertError` to ERROR.
 - **`Outcome` has three variants and is matched exhaustively in two places.** `src/engine/report.rs` defines
-  `Outcome { Pass, Fail, Error }` and its `label()`. The binary's `src/report.rs::format_outcome` matches all
+  `Outcome { Pass, Fail, Error }` and its `label()`. The binary's `src/cli/report.rs::format_outcome` matches all
   three with no wildcard (so the compiler will force a new arm), and `print_report` routes `Error` to stderr and
   everything else to stdout. The exit code (`src/main.rs::exit_code`) is 2 if `has_errors`, else 1 if
   `has_failures`, else 0.
 - **The key semantic fact that makes guards useful: `file.exists` returns `false`, it does not error, when the
-  file is absent** (`src/file/exists/functions.rs`). Almost every other metric (`file.size`, `tsv.*`, `bam.*`,
+  file is absent** (`src/resources/file/exists/functions.rs`). Almost every other metric (`file.size`, `tsv.*`, `bam.*`,
   `fasta.*`) errors when its file cannot be opened. So `file.exists` is the natural guard: absent file gives a
   clean `false` that turns into SKIP, rather than an ERROR.
 
@@ -199,7 +199,7 @@ is a parse error; a bare-metric guard (`if file.exists`) is a parse error.
 
 - `src/engine/report.rs`: add `Skip` to `Outcome`, return `"SKIP"` from `label()`. Optionally add `count(Skip)`
   usage in any summary. Leave `has_failures` / `has_errors` untouched so SKIP stays neutral.
-- `src/report.rs::format_outcome`: add a `Skip` arm to the exhaustive match. Suggested decoration: a neutral icon
+- `src/cli/report.rs::format_outcome`: add a `Skip` arm to the exhaustive match. Suggested decoration: a neutral icon
   (for example a white circle) and no color (reset), distinct from green PASS and red FAIL/ERROR. `print_report`
   already routes everything except `Error` to stdout, so SKIP lands on stdout with no change.
 
@@ -275,7 +275,7 @@ intentionally not yet supported.
 
 ## Test plan
 
-Following the conventions in `tests/` (see `tests/run_subcommand_test.rs` and `tests/bam_subcommand_test.rs`): the
+Following the conventions in `tests/` (see `tests/cli/run.rs` and `tests/resources/bam/mod.rs`): the
 per-feature run snapshot is driven by an all-passing-or-skipped assertions file (the integration test asserts exit
 0), while FAIL and ERROR paths are covered by focused `assert`-subcommand cases checking exit codes 1 and 2.
 
@@ -291,17 +291,17 @@ per-feature run snapshot is driven by an all-passing-or-skipped assertions file 
   with a guard-error message; a guard with a non-boolean value (`tsv.columns.count eq true`) yields
   `Outcome::Error`.
 - **`src/engine/report.rs`**: `Outcome::Skip.label() == "SKIP"`; SKIP does not set `has_failures` or `has_errors`.
-- **`src/report.rs`**: `format_outcome(Outcome::Skip, ..)` renders the chosen icon/label with no color.
+- **`src/cli/report.rs`**: `format_outcome(Outcome::Skip, ..)` renders the chosen icon/label with no color.
 
 ### Integration tests and fixtures
 
 | File | Kind | Tracked? | Contents |
 |---|---|---|---|
-| `tests/data/conditional_assertions.txt` | fixture | yes | A batch mixing PASS, SKIP and (for `unless`) further PASS lines against existing fixtures, with a guard on an absent file to produce SKIP. All lines either pass or skip so the run exits 0. |
-| `tests/conditional_subcommand_test.rs` | integration test | yes | Run-snapshot plus focused `assert` cases. |
-| `tests/snapshots/conditional_subcommand_test__run_conditional_stdout.snap` | snapshot | yes | Captured stdout of the run. Generated with `cargo insta review`, then committed. |
+| `tests/engine/data/conditional_assertions.txt` | fixture | yes | A batch mixing PASS, SKIP and (for `unless`) further PASS lines against existing fixtures, with a guard on an absent file to produce SKIP. All lines either pass or skip so the run exits 0. |
+| `tests/engine/conditional.rs` | integration test | yes | Run-snapshot plus focused `assert` cases. |
+| `tests/engine/snapshots/engine__conditional__run_conditional_stdout.snap` | snapshot | yes | Captured stdout of the run. Generated with `cargo insta review`, then committed. |
 
-The run fixture should reference an absent path (for example `tests/data/missing.tsv`, which is **not** created) to
+The run fixture should reference an absent path (for example `tests/resources/delimited/data/missing.tsv`, which is **not** created) to
 exercise the SKIP path deterministically. Focused `assert`-subcommand cases:
 
 - guard satisfied, main passes: exit 0, stdout contains `PASS.`
@@ -320,8 +320,8 @@ Existing snapshots are unaffected because no current fixture contains a guard.
 - `src/engine/parser.rs` — parse the optional guard's full condition positionally.
 - `src/engine/executor.rs` — `run_metric` helper, `Evaluation` enum, guard handling, SKIP mapping.
 - `src/engine/report.rs` — `Outcome::Skip` and `label()`.
-- `src/report.rs` — `format_outcome` SKIP arm.
-- `tests/conditional_subcommand_test.rs`, `tests/data/conditional_assertions.txt`, `tests/snapshots/` — new.
+- `src/cli/report.rs` — `format_outcome` SKIP arm.
+- `tests/engine/conditional.rs`, `tests/engine/data/conditional_assertions.txt`, `tests/engine/snapshots/` — new.
 - `CLAUDE.md` — docs.
 
 ## Verification
@@ -332,10 +332,10 @@ Existing snapshots are unaffected because no current fixture contains a guard.
 3. `cargo insta review` (or `INSTA_UPDATE=always cargo test`) — accept the new conditional snapshot.
 4. Manual end-to-end:
    ```bash
-   cargo run -- assert "tests/data/present.tsv tsv.columns.count eq 18 if tests/data/present.tsv file.exists eq true"   # PASS, exit 0
-   cargo run -- assert "tests/data/missing.tsv tsv.columns.count eq 18 if tests/data/missing.tsv file.exists eq true"   # SKIP, exit 0
-   cargo run -- assert "tests/data/present.tsv tsv.columns.count eq 99 if tests/data/present.tsv file.exists eq true"   # FAIL, exit 1
-   cargo run -- assert "tests/data/x.tsv tsv.line.count gt 0 if tests/data/missing.tsv file.size gt 0" # ERROR, exit 2
-   cargo run -- run tests/data/conditional_assertions.txt                                # batch report
+   cargo run -- assert "tests/resources/delimited/data/present.tsv tsv.columns.count eq 18 if tests/resources/delimited/data/present.tsv file.exists eq true"   # PASS, exit 0
+   cargo run -- assert "tests/resources/delimited/data/missing.tsv tsv.columns.count eq 18 if tests/resources/delimited/data/missing.tsv file.exists eq true"   # SKIP, exit 0
+   cargo run -- assert "tests/resources/delimited/data/present.tsv tsv.columns.count eq 99 if tests/resources/delimited/data/present.tsv file.exists eq true"   # FAIL, exit 1
+   cargo run -- assert "tests/resources/delimited/data/x.tsv tsv.line.count gt 0 if tests/resources/delimited/data/missing.tsv file.size gt 0" # ERROR, exit 2
+   (cd tests/resources && cargo run -- run ../engine/data/conditional_assertions.txt)                                # batch report
    ```
 5. Confirm that a run whose assertions all pass or skip exits 0, and that a guard that errors yields exit 2.

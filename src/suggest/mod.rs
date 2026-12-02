@@ -8,14 +8,14 @@
 //! executors call.
 //!
 //! The pieces: a [`Suggestion`] is one structured output line; a [`SuggestionProvider`] emits a
-//! family's default set for a file (one provider per resource family, see [`providers`]); and
+//! family's default set for a file (one provider per resource family, see [`crate::resources::providers`]); and
 //! [`suggest`] orchestrates the providers and renders the assertions-file body.
 
 mod orchestrator;
 mod provider;
-pub mod providers;
 pub mod suggestion;
 
 pub use orchestrator::{SuggestResult, suggest};
-pub use provider::{SuggestionProvider, providers};
+pub use provider::SuggestionProvider;
+pub(crate) use provider::extension;
 pub use suggestion::{Suggestion, band};

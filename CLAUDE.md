@@ -19,20 +19,27 @@ cargo build --release          # binary at target/release/bioassert
 # Test
 cargo test                     # all unit + integration tests
 cargo test <test_name>         # single test by name
+cargo test --test resources vcf::   # one integration target (resources, cli, engine, suggest), filtered by module
 
 # Run
 cargo run -- assert "<file> <metric> <comparator> <value>"
-cargo run -- run tests/data/assertions.txt
-cargo run -- suggest tests/data/junctions.tsv   # writes tests/data/junctions.tsv.assertions.txt
+(cd tests/resources && cargo run -- run ../cli/data/assertions.txt)   # fixture paths are relative
+cargo run -- suggest tests/resources/delimited/data/junctions.tsv   # writes junctions.tsv.assertions.txt beside it
 ```
 
 ## Architecture
 
 The crate is one package organised into several library modules (under `src/`) plus the binary front end. The modules
 were previously separate workspace crates and were merged back into one; their boundaries survive as module boundaries.
-Dispatch is driven entirely by the metric (`engine::executor::dispatch` tries each `*Executor::try_parse(metric)` in
+Dispatch is driven entirely by the metric (`resources::dispatch` tries each family's `*Executor::try_parse(metric)` in
 turn), so the metric's first segment is the resource-type discriminator and the locator is carried along as an opaque
 string that the matched executor interprets.
+
+The resource families (items 2 to 8) live under **`src/resources/`**. `resources/mod.rs` holds `FAMILIES`, the family
+dispatch order (file, delimited, bam, fasta, fastq, vcf, text), the `dispatch` function the engine calls, and the
+`providers()` suggest registry in the same order. Each family folder owns its executors, an `EXECUTORS` table listing
+them in dispatch order, a `functions.rs` for the shared work, and (for the file formats) a `suggest.rs` holding its
+`SuggestionProvider`.
 
 1. **`src/core/`** — shared types and traits with no dependency on the other modules:
     - `assertion_request.rs` — `AssertionRequest` (raw resource `locator` string, parsed `Comparator`, raw expected
@@ -53,7 +60,7 @@ string that the matched executor interprets.
     - `strings.rs` — `strip_quotes`, applied centrally to the locator in `engine::executor::run_metric` (so a quoted
       path or literal containing spaces resolves) and reused by executors whose expected value may be quoted
 
-2. **`src/file/`** — file-level metric executors, one submodule each (`exists`, `size`, `empty`, `lines`,
+2. **`src/resources/file/`** — file-level metric executors, one submodule each (`exists`, `size`, `empty`, `lines`,
    `contents`, `compression`). Each exposes a `File*Executor` that implements `core::AssertionExecutor`, split into
    `executor.rs` (parsing + dispatch) and `functions.rs` (the actual filesystem work). `file.contents` reads the
    whole body as a UTF-8 string and compares it with the string comparators (the file-backed twin of `text.value`);
@@ -67,25 +74,25 @@ string that the matched executor interprets.
    bgzf file is also a valid gzip file. A common use is a guard, `if reads.gz file.compression eq bgzf`, to gate a
    samtools or tabix step.
 
-3. **`src/delimited/`** — CSV/TSV/PSV metric executors (`column_count`, `line_count`, `cell`, `column_all`), same
-   `*Executor` + `functions.rs` shape, with shared helpers in `functions.rs`. `column_all` handles the
+3. **`src/resources/delimited/`** — CSV/TSV/PSV metric executors (`column_count`, `line_count`, `cell`, `column_all`),
+   same `*Executor` + `functions.rs` shape, with shared helpers in `functions.rs`. `column_all` handles the
    `<prefix>.column.<n>.all` (every line) and `<prefix>.column.<n>.data.all` (skip header) whole-column metrics; it
-   streams the file and short-circuits on the first failing row, using `core::comparisons::StringMatcher` so a
-   `matches` regex is compiled once rather than per cell.
+   streams the file and short-circuits on the first failing row, using `core::comparisons::StringMatcher` so a `matches`
+   regex is compiled once rather than per cell.
 
-4. **`src/bam/`** — BAM SAM-header metric executors built on the `noodles` crate, all under the `bam.header.*`
+4. **`src/resources/bam/`** — BAM SAM-header metric executors built on the `noodles` crate, all under the `bam.header.*`
    namespace: `count` (`bam.header.rg.count`, `bam.header.sq.count`, `bam.header.pg.count`), `read_group`
-   (`bam.header.rg.<n>.<tag>` and the `.present` variants), `program` (`bam.header.pg.<n>.<tag>` and the
-   `.present` variants, for `@PG` records with tags `id`/`pn`/`pp`/`vn`/`cl`), and `header` (`bam.header.hd.vn`,
+   (`bam.header.rg.<n>.<tag>` and the `.present` variants), `program` (`bam.header.pg.<n>.<tag>` and the `.present`
+   variants, for `@PG` records with tags `id`/`pn`/`pp`/`vn`/`cl`), and `header` (`bam.header.hd.vn`,
    `bam.header.hd.so`). The `program` executors match the `pg` segment with `eq_ignore_ascii_case` (so
-   `bam.header.PG.count` and `bam.header.pg.0.CL` also parse), and the same count-executor branch is relaxed;
-   SAM tags are already case-folded at execute time by `functions::tag_bytes`. `functions.rs` is the only place
-   that touches `noodles`; its `read_header` caches the parsed `sam::Header` per path in a thread-local so a `run`
-   over many `bam.header.*` assertions parses each file once (note `header.programs()` is a newtype over an
-   `IndexMap`, so `program_*` helpers index it through `.as_ref()`). The `bam.header.*` prefix leaves room for
-   future record/body metrics under a sibling namespace (e.g. `bam.records.*`).
+   `bam.header.PG.count` and `bam.header.pg.0.CL` also parse), and the same count-executor branch is relaxed; SAM tags
+   are already case-folded at execute time by `functions::tag_bytes`. `functions.rs` is the only place that touches
+   `noodles`; its `read_header` caches the parsed `sam::Header` per path in a thread-local so a `run` over many
+   `bam.header.*` assertions parses each file once (note `header.programs()` is a newtype over an `IndexMap`, so
+   `program_*` helpers index it through `.as_ref()`). The `bam.header.*` prefix leaves room for future record/body
+   metrics under a sibling namespace (e.g. `bam.records.*`).
 
-5. **`src/fasta/`** — FASTA sequence metric executors built on the `noodles` crate, under the `fasta.seq.*`
+5. **`src/resources/fasta/`** — FASTA sequence metric executors built on the `noodles` crate, under the `fasta.seq.*`
    namespace for per-record metrics plus the `fasta.length` whole-file aggregate: `count` (`fasta.seq.count`,
    `fasta.length`) and `sequence` (`fasta.seq.<n>.name`, `.description`, `.length`, and the `.present` variants).
    `functions.rs` is the only place that touches `noodles`; its `read_records` scans each file once and caches a
@@ -93,20 +100,20 @@ string that the matched executor interprets.
    multi-gigabyte genomes) keyed by path in a thread-local, so a `run` over many `fasta.*` assertions reads each
    file once. The `fasta.seq.*` prefix leaves room for future index metrics (e.g. `fasta.index.*`).
 
-6. **`src/fastq/`** — FASTQ read-set metric executors under the `fastq.*` namespace, assessed in aggregate only
-   (per-record `fastq.read.<n>.*` metrics are deliberately not provided): `valid` (`fastq.valid`, a boolean: every
+6. **`src/resources/fastq/`** — FASTQ read-set metric executors under the `fastq.*` namespace, assessed in aggregate
+   only (per-record `fastq.read.<n>.*` metrics are deliberately not provided): `valid` (`fastq.valid`, a boolean: every
    record is a well-formed four-line record and the file ends on a record boundary), `count` (`fastq.read.count`,
    `fastq.length`), `read_length` (`fastq.read.length.min`, `.max`) and `quality` (`fastq.quality.encoding`, one of
-   `phred33`, `phred64`, `ambiguous`, inferred from the quality-character range in a fixed order). `functions.rs`
-   is the only place that touches `noodles::fastq` and `flate2`; its `scan` streams the file once, transparently
-   decompressing gzip and bgzf (sniffed through `file::compression::functions`, never by extension; other
-   compressions are an error), and caches a fixed-size `FastqScan` summary (counts, length and quality bounds, and
-   the reason if invalid) per path in a thread-local, never record data, so memory is constant for any read count.
-   `fastq.valid` reports `false` rather than erroring on a malformed or truncated file (the `file.exists` pattern)
-   and carries the reason as the result's `detail`; the aggregates go through `scan_valid` and are an ERROR with
-   the same reason on such a file, so `fastq.valid` is their guard. See `specs/fastq.md`.
+   `phred33`, `phred64`, `ambiguous`, inferred from the quality-character range in a fixed order). `functions.rs` is the
+   only place that touches `noodles::fastq` and `flate2`; its `scan` streams the file once, transparently decompressing
+   gzip and bgzf (sniffed through `file::compression::functions`, never by extension; other compressions are an error),
+   and caches a fixed-size `FastqScan` summary (counts, length and quality bounds, and the reason if invalid) per path
+   in a thread-local, never record data, so memory is constant for any read count. `fastq.valid` reports `false` rather
+   than erroring on a malformed or truncated file (the `file.exists` pattern) and carries the reason as the result's
+   `detail`; the aggregates go through `scan_valid` and are an ERROR with the same reason on such a file, so
+   `fastq.valid` is their guard. See `specs/fastq.md`.
 
-7. **`src/vcf/`** — VCF metric executors built on `noodles-vcf`: `count` (`vcf.records.count`) and `header`
+7. **`src/resources/vcf/`** — VCF metric executors built on `noodles-vcf`: `count` (`vcf.records.count`) and `header`
    (`vcf.header.{info,format}.<ID>.present`, `vcf.header.samples.count`, and the definition fields
    `vcf.header.{info,format}.<ID>.{number,type,description}` plus INFO-only `vcf.header.info.<ID>.{source,version}`)
    and `contig` (`vcf.header.contigs.{count,length}`, `vcf.header.contig.<ID>.{present,length,md5,url,assembly}`
@@ -122,9 +129,9 @@ string that the matched executor interprets.
    ERROR when the INFO line lacks them. Note noodles' header reader peeks the first record byte, so a
    truncation inside the first records block breaks the header metrics too. See `specs/vcf.md`.
 
-8. **`src/text/`** — inline text resource executors under the `text.*` namespace: `value` (`text.value`, the literal
-   compared as a string) and `length` (`text.length`, its character count compared numerically). The resource is the
-   assertion's first token taken verbatim (after central quote-stripping), so there is no I/O and the metrics never
+8. **`src/resources/text/`** — inline text resource executors under the `text.*` namespace: `value` (`text.value`, the
+   literal compared as a string) and `length` (`text.length`, its character count compared numerically). The resource is
+   the assertion's first token taken verbatim (after central quote-stripping), so there is no I/O and the metrics never
    produce the "could not open" ERROR; they only PASS or FAIL. Same `executor.rs` + `functions.rs` shape as the other
    families. Useful as a guard input, with the caveat that a guard comparing literals known at generation time decides
    little the generator could not.
@@ -136,34 +143,37 @@ string that the matched executor interprets.
       `parse_file` skips blank lines and full-line `#` comments. The grammar also allows an optional trailing inline
       `# comment` on an assertion (discarded), so an annotated `suggest` output round-trips through `run`; a `#` inside
       a quoted resource or value is not a comment
-    - `executor.rs` — `execute_all` / `execute`, which try each `*Executor` in turn and build an `AssertionReport`
+    - `executor.rs` — `execute_all` / `execute`, which evaluate any guard, run the metric through
+      `resources::dispatch` and build an `AssertionReport`
     - `report.rs` — `AssertionReport`, `AssertionResult`, `Outcome`
 
 10. **`src/suggest/`** — the inverse of evaluation: inspects a file and proposes a default set of assertions, written
    to `<file>.assertions.txt` (the same format `run` consumes). `suggestion.rs` (the `Suggestion` line type, its
    `render`, and the `band` helper for the +/- 50% bounds), `provider.rs` (the `SuggestionProvider` trait and the
-   ordered `providers()` registry, mirroring the executor dispatch order), `orchestrator.rs` (`suggest()` returning a
-   `SuggestResult`), and `providers/{file,delimited,bam,fasta,fastq,vcf}.rs` (one provider per resource family, each
-   reusing that family's property functions). The proposals are heuristic guesses from the file's current state, not
+   `extension` helper) and `orchestrator.rs` (`suggest()` returning a `SuggestResult`, iterating
+   `resources::providers()`). Each provider lives in its family as `src/resources/<family>/suggest.rs`, reusing that
+   family's property functions. The proposals are heuristic guesses from the file's current state, not
    verified expectations, hence "suggest"; the author reviews and tightens them. See `specs/suggest.md`.
 
-11. **Binary** (`src/main.rs`, `src/cli.rs`, `src/report.rs`) — `clap` derive API with three subcommands, `assert`
+11. **Binary** (`src/main.rs`, `src/cli/`) — `clap` derive API (`src/cli/mod.rs`) with three subcommands, `assert`
    (single string), `run` (path to assertions file), and `suggest` (inspect a file and write suggested assertions).
-   `src/report.rs` is the console/file presentation layer; the binary reaches the library modules via the
+   `src/cli/report.rs` is the console/file presentation layer; the binary reaches the library modules via the
    `bioassert::` crate path.
 
 ## Adding a new metric
 
-1. Add a submodule under `src/file/`, `src/delimited/`, `src/bam/`, `src/fasta/`, `src/fastq/`, `src/vcf/`, or
-   `src/text/` (or a new resource family directory) with a `*Executor` implementing `core::AssertionExecutor`
-   (`executor.rs` for parsing/dispatch, `functions.rs` for the work). A file-backed executor reads `request.path()`; a
-   non-file family (like `text`) reads `request.locator` directly.
-2. Re-export the new `*Executor` from that module's `mod.rs`.
-3. Add a `try_parse` dispatch line in `src/engine/executor.rs`.
+1. Add a submodule under the family's folder in `src/resources/` (or a new family folder) with a `*Executor`
+   implementing `core::AssertionExecutor` (`executor.rs` for parsing/dispatch, `functions.rs` for the work). A
+   file-backed executor reads `request.path()`; a non-file family (like `text`) reads `request.locator` directly.
+2. Re-export the new `*Executor` from the family's `mod.rs`.
+3. Add it to the family's `EXECUTORS` table in that `mod.rs`; order matters only when two executors could match the same
+   metric.
 4. Extend `src/engine/assertions.pest` if new metric or value syntax is needed. The `metric` rule already accepts any
    dot-separated chain of identifiers/numbers (e.g. `bam.header.rg.0.sm`), so most new metrics need no grammar change.
-5. When adding a whole new resource family, also add a `SuggestionProvider` in `src/suggest/providers/` and register
-   it in `providers()` (`src/suggest/provider.rs`) so `suggest` proposes defaults for the new family.
+5. When adding a whole new resource family, declare it in `src/resources/mod.rs` and add its `EXECUTORS` to `FAMILIES`;
+   give it a `suggest.rs` with a `SuggestionProvider` and register that in `providers()` so `suggest` proposes defaults
+   for it. Add its integration tests as `tests/resources/<family>/mod.rs` with fixtures in
+   `tests/resources/<family>/data/`.
 
 Expected values are matched by the grammar as a bare alphanumeric string, a quoted string, a number (with optional
 size/count unit), or a boolean. Values containing dots, dashes, colons, or spaces (e.g. `'H0164.2'`, `'1.6'`,
@@ -224,33 +234,47 @@ bioassert suggest reads.tsv --force      # overwrite an existing output
 
 - The output is ordinary assertion syntax with `#` comments, so `run` consumes it directly (the round-trip is an
   integration test). It opens with a two-line provenance banner, then one `# <prefix>` group per contributing family.
-- Each family is a `SuggestionProvider` (`src/suggest/providers/`); `providers()` runs them broadest-first (file,
-  delimited, bam, fasta, fastq, vcf), mirroring the executor dispatch order. A provider that does not handle the file is
-  skipped; one that handles it but cannot read its properties records a warning (stderr) and is skipped, and the rest
-  still contribute.
+- Each family has a `SuggestionProvider` (`src/resources/<family>/suggest.rs`); `providers()` runs them broadest-first
+  (file, delimited, bam, fasta, fastq, vcf), mirroring the executor dispatch order. A provider that does not handle the
+  file is skipped; one that handles it but cannot read its properties records a warning (stderr) and is skipped, and the
+  rest still contribute.
 - Defaults: every file gets `file.exists eq true` and `file.size gt 0B`. Schema-like counts are pinned with `eq`
   (delimited columns, fasta records, bam `@SQ`, vcf samples); quantities that vary run to run get a +/- 50% band of a
-  `gte` lower bound and an `lte` upper bound (delimited rows, fasta total length, fastq read count, vcf record count).
-  A fastq file also gets `fastq.valid eq true`, its current shortest and longest read as bounds, and its quality
-  encoding when not ambiguous. A vcf file also gets `vcf.header.format.<ID>.present eq true` for each declared FORMAT
-  ID the grammar can name (INFO IDs are skipped, an annotated file declares dozens), plus
-  `vcf.header.contigs.count eq` and, when every contig has a length, `vcf.header.contigs.length eq`. These are
-  guesses from the current file, not verified expectations.
+  `gte` lower bound and an `lte` upper bound (delimited rows, fasta total length, fastq read count, vcf record count). A
+  fastq file also gets `fastq.valid eq true`, its current shortest and longest read as bounds, and its quality encoding
+  when not ambiguous. A vcf file also gets `vcf.header.format.<ID>.present eq true` for each declared FORMAT ID the
+  grammar can name (INFO IDs are skipped, an annotated file declares dozens), plus `vcf.header.contigs.count eq` and,
+  when every contig has a length, `vcf.header.contigs.length eq`. These are guesses from the current file, not verified
+  expectations.
 - Exit codes: `0` on success, `2` on a fatal error (output exists without `--force`, write fails, or nothing could be
   suggested). Warnings alone keep the exit code `0`. The full design is in `specs/suggest.md`.
 
 ## BAM test fixture
 
-`tests/data/sample.bam` is a small header-only BAM regenerated with `cargo run --example gen_sample_bam`. The SAM
-header it encodes must stay in sync between `examples/gen_sample_bam.rs`, `src/bam/functions.rs`
+`tests/resources/bam/data/sample.bam` is a small header-only BAM regenerated with `cargo run --example gen_sample_bam`.
+The SAM header it encodes must stay in sync between `examples/gen_sample_bam.rs`, `src/resources/bam/functions.rs`
 (`test_support::SAMPLE_SAM`), and `specs/bam.md`.
 
 ## Integration tests
 
-The integration tests in `tests/` run the compiled binary (resolved via `CARGO_BIN_EXE_bioassert`, so a prior
-`cargo build` is needed and is handled automatically by `cargo test`) against fixtures in `tests/data/`. Console output
-is verified with `insta` snapshots stored in `tests/snapshots/`; review snapshot changes with `cargo insta review` (or
-update them with `INSTA_UPDATE=always cargo test`).
+The integration tests run the compiled binary (resolved via `CARGO_BIN_EXE_bioassert`, so a prior `cargo build` is
+needed and is handled automatically by `cargo test`). They mirror `src/` as four test targets, each a directory with a
+`main.rs`:
+
+- `tests/resources/` — one module per family (`bam/mod.rs`, `vcf/mod.rs`, ...), each with its fixtures in `data/`
+  beside it; `delimited/data/` holds the CSV/TSV/PSV fixtures the other targets use.
+- `tests/cli/` — the `assert` and `run` subcommands, flags and report output, with the mixed-family assertion files in
+  `tests/cli/data/`.
+- `tests/engine/` — guards and negated comparators, with their assertion files in `tests/engine/data/`.
+- `tests/suggest/` — the `suggest` subcommand, using the family fixtures.
+
+Fixtures live with their family and other targets refer to them there, so a fixture exists once. Tests run the binary
+from a fixture directory so paths stay relative: `tests/common/mod.rs` (included by each target) provides
+`exec(dir, args)` and `bioassert(dir)`, each family module passes its `DATA` directory and names its own fixtures
+bare (`sample.vcf`, other families as `../../file/data/...`), and the `cli`, `engine` and `suggest` targets run from
+`FIXTURES` (`tests/resources`), naming fixtures `vcf/data/sample.vcf`. Assertion files use the same relative paths,
+so run one from that directory. Console output is verified with `insta` snapshots in a `snapshots/` directory beside
+each test source; review changes with `cargo insta review` (or update them with `INSTA_UPDATE=always cargo test`).
 
 ## Docker
 

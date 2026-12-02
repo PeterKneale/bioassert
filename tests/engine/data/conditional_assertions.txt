@@ -1,0 +1,20 @@
+# Conditional assertions (guards). Every line here either passes or is skipped,
+# so the run exits 0. Drives the conditional_subcommand_test run snapshot.
+
+# Guard satisfied: file present, the assertion runs and passes
+delimited/data/example.tsv tsv.columns.count eq 3 if delimited/data/example.tsv file.exists eq true
+
+# Guard not satisfied: file absent, the assertion is skipped
+delimited/data/missing.tsv tsv.columns.count eq 3 if delimited/data/missing.tsv file.exists eq true
+
+# unless: runs because the file is not empty, then passes
+file/data/size_5B.txt file.empty eq false unless file/data/size_5B.txt file.empty eq true
+
+# unless: skipped because the file is empty
+file/data/empty_file.txt file.lines gt 0 unless file/data/empty_file.txt file.empty eq true
+
+# Full-form guard on another file, satisfied: runs and passes
+delimited/data/example.tsv tsv.lines.count eq 3 if file/data/size_5B.txt file.size gt 0B
+
+# Full-form guard not satisfied: condition file absent, skipped
+delimited/data/example.tsv tsv.lines.count eq 3 if delimited/data/missing.tsv file.exists eq true

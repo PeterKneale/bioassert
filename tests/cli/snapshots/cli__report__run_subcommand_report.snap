@@ -1,0 +1,6 @@
+---
+source: tests/cli/report.rs
+expression: contents
+---
+PASS. Expected file/data/empty_file.txt file.exists eq true, got true
+FAIL. Expected file/data/empty_file.txt file.lines gt 999, got 0

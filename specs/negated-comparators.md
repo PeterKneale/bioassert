@@ -42,7 +42,7 @@ modifier retire the most common pre-grep.
   and `string_matcher` / `compare_string` for strings. `string_matcher` returns a reusable `StringMatcher` that
   owns its expected value and any compiled regex, so a `matches` pattern compiles once.
 - **`StringMatcher` is the single source of truth for string comparison, and it is reused in streaming loops.**
-  `src/delimited/column_all/functions.rs::check_column` applies one `StringMatcher` to every cell of a column and
+  `src/resources/delimited/column_all/functions.rs::check_column` applies one `StringMatcher` to every cell of a column and
   short-circuits on the first cell where `!matcher.is_match(value)`, reporting that line as the offender. So
   whatever negation we add to `StringMatcher::is_match` is automatically inherited by the whole-column metrics. This
   is the crux of the design (see Design decisions).
@@ -59,7 +59,7 @@ modifier retire the most common pre-grep.
   `AssertionRequest::path()` interprets it as a filesystem path for the file-backed families
   (`src/core/assertion_request.rs`). A new `file.contents` executor slots into this chain with no new machinery.
 - **A string-returning metric already exists as a template.** `text.value` returns the locator string and compares
-  it with `compare_string` (`src/text/value/functions.rs`), and `Value::StringValue`
+  it with `compare_string` (`src/resources/text/value/functions.rs`), and `Value::StringValue`
   (`src/core/values/value.rs`) is the variant for a string `actual`. `file.contents` is the file-backed twin:
   read the body, compare it as a string.
 
@@ -237,12 +237,12 @@ Update the comparator unit tests: `not contains` parses to `{ op: Contains, nega
 Because `string_matcher` now bakes in negation, `delimited::column_all::check_column` and `text::value` inherit it
 with no change: the negated matcher applied per cell yields the "none" semantics described in Semantics.
 
-### 3. New `file.contents` module (`src/file/contents/`)
+### 3. New `file.contents` module (`src/resources/file/contents/`)
 
-Mirror the `src/file/lines/` layout:
+Mirror the `src/resources/file/lines/` layout:
 
 ```
-src/file/contents/
+src/resources/file/contents/
   mod.rs            // pub use FileContentsExecutor
   executor.rs       // try_parse: metric == "file.contents"
   functions.rs      // read_contents(&Path) -> Result<String, FileError>, plus a bounded summary helper
@@ -254,7 +254,7 @@ src/file/contents/
   (the same path `column_all` uses, so a `matches` regex compiles once and negation is applied inside the matcher),
   applies it to the whole body, and returns `AssertionExecutionResult { success, actual }` where `actual` is the
   bounded summary (`Value::StringValue(format!("{} bytes", body.len()))`).
-- Re-export `FileContentsExecutor` from `src/file/mod.rs`.
+- Re-export `FileContentsExecutor` from `src/resources/file/mod.rs`.
 
 ### 4. Dispatch (`src/engine/executor.rs`)
 
@@ -274,7 +274,7 @@ Import `FileContentsExecutor` in the `crate::file::{ .. }` use list at the top o
   string predicates, and add the per-cell "none" semantics note to the delimited section
   (`*.column.N.all not contains 'X'` means no cell contains X). Add worked lines for the grep-replacement case.
 - `CLAUDE.md`: note the `not` modifier under the comparator description, the `file.contents` metric in the
-  `src/file/` bullet, and that negation is applied per comparison so it composes with the whole-column aggregates.
+  `src/resources/file/` bullet, and that negation is applied per comparison so it composes with the whole-column aggregates.
 
 ## Deferred
 
@@ -303,12 +303,12 @@ integration tests with `insta` snapshots).
   case-insensitive `NOT`, a bare `not` errors, an unknown operator after `not` errors; `compare` inverts under
   negation (`not gt` equals the inverse of `gt`); `string_matcher` / `compare_string` invert for each string
   operator (`not contains`, `not matches`, `not starts`, `not ends`); `Display` prefixes `not `.
-- **`src/delimited/column_all/functions.rs`**: a column where every cell lacks `X` passes under a negated
+- **`src/resources/delimited/column_all/functions.rs`**: a column where every cell lacks `X` passes under a negated
   `contains` matcher; a column where one cell contains `X` fails and reports that line (confirming the per-cell
   "none" semantics and first-offender reporting).
-- **`src/file/contents/functions.rs`**: `read_contents` returns the body for a small text file; a non-UTF-8 file
+- **`src/resources/file/contents/functions.rs`**: `read_contents` returns the body for a small text file; a non-UTF-8 file
   errors; the bounded summary reports the byte length.
-- **`src/file/contents/executor.rs`** (or via `functions`): `file.contents contains 'Error'` on a log containing
+- **`src/resources/file/contents/executor.rs`** (or via `functions`): `file.contents contains 'Error'` on a log containing
   `Error` passes; `file.contents not contains 'Exception'` on a log without `Exception` passes and on one with it
   fails; `not matches` over the body; `eq` against an exact small body.
 
@@ -316,18 +316,18 @@ integration tests with `insta` snapshots).
 
 | File | Kind | Tracked? | Contents |
 |---|---|---|---|
-| `tests/data/clean_log.txt` | fixture | yes | A few lines including `completed`, no `Exception` or `FATAL`. Named `.txt`, not `.log`, because `*.log` is gitignored (it is the extension `bioassert` writes its own report under), so a `.log` fixture would never be committed and CI would not have it. |
-| `tests/data/negated_comparators.txt` | fixture | yes | A batch of `not contains` / `not matches` / `not starts` lines over `clean_log.txt` and existing delimited fixtures, all of which PASS so the run exits 0. |
-| `tests/negated_subcommand_test.rs` | integration test | yes | Run-snapshot plus focused `assert` cases for PASS and FAIL exit codes. |
-| `tests/snapshots/negated_subcommand_test__run_negated_stdout.snap` | snapshot | yes | Captured stdout, generated with `cargo insta review` then committed. |
+| `tests/resources/file/data/clean_log.txt` | fixture | yes | A few lines including `completed`, no `Exception` or `FATAL`. Named `.txt`, not `.log`, because `*.log` is gitignored (it is the extension `bioassert` writes its own report under), so a `.log` fixture would never be committed and CI would not have it. |
+| `tests/engine/data/negated_comparators.txt` | fixture | yes | A batch of `not contains` / `not matches` / `not starts` lines over `clean_log.txt` and existing delimited fixtures, all of which PASS so the run exits 0. |
+| `tests/engine/negated.rs` | integration test | yes | Run-snapshot plus focused `assert` cases for PASS and FAIL exit codes. |
+| `tests/engine/snapshots/engine__negated__run_negated_stdout.snap` | snapshot | yes | Captured stdout, generated with `cargo insta review` then committed. |
 
 Focused `assert`-subcommand cases:
 
-- `tests/data/clean_log.txt file.contents not contains 'Exception'`: exit 0, stdout `PASS.`
-- `tests/data/clean_log.txt file.contents contains 'Exception'`: exit 1, stdout `FAIL.`
-- `tests/data/clean_log.txt file.contents not contains 'completed'`: exit 1, `FAIL.` (the word is present)
+- `tests/resources/file/data/clean_log.txt file.contents not contains 'Exception'`: exit 0, stdout `PASS.`
+- `tests/resources/file/data/clean_log.txt file.contents contains 'Exception'`: exit 1, stdout `FAIL.`
+- `tests/resources/file/data/clean_log.txt file.contents not contains 'completed'`: exit 1, `FAIL.` (the word is present)
 - a delimited `*.column.N.data.all not starts 'X'` PASS line over an existing fixture: exit 0, `PASS.`
-- a binary fixture (for example `tests/data/sample.bam`) with `file.contents contains 'x'`: exit 2, `ERROR.`
+- a binary fixture (for example `tests/resources/bam/data/sample.bam`) with `file.contents contains 'x'`: exit 2, `ERROR.`
   (non-UTF-8 read fails)
 
 Existing snapshots are unaffected because no current fixture uses `not` or `file.contents`, and the comparator
@@ -338,13 +338,13 @@ grammar split does not change what previously parsed.
 - `src/engine/assertions.pest` — split `comparator` into optional `not` plus `comparator_op`.
 - `src/core/comparisons/comparator.rs` — `Comparator` carries `negate`; `FromStr`, `Display`, `compare`,
   `string_matcher` / `compare_string` and `StringMatcher` apply it.
-- `src/file/contents/` — new module (`executor.rs`, `functions.rs`, `mod.rs`) following the `src/file/lines/` shape.
-- `src/file/mod.rs` — re-export `FileContentsExecutor`.
+- `src/resources/file/contents/` — new module (`executor.rs`, `functions.rs`, `mod.rs`) following the `src/resources/file/lines/` shape.
+- `src/resources/file/mod.rs` — re-export `FileContentsExecutor`.
 - `src/engine/executor.rs` — register `FileContentsExecutor` in `dispatch` and import it.
 - `skills/bioassert/references/metrics.md`, `CLAUDE.md` — document the `not` modifier, the per-cell aggregate
   semantics and the `file.contents` metric.
-- `tests/negated_subcommand_test.rs`, `tests/data/negated_comparators.txt`, `tests/data/clean_log.txt`,
-  `tests/snapshots/` — new.
+- `tests/engine/negated.rs`, `tests/engine/data/negated_comparators.txt`, `tests/resources/file/data/clean_log.txt`,
+  `tests/engine/snapshots/` — new.
 
 ## Verification
 
@@ -355,11 +355,11 @@ grammar split does not change what previously parsed.
 3. `cargo insta review` (or `INSTA_UPDATE=always cargo test`) — accept the new negated-comparators snapshot.
 4. Manual end-to-end:
    ```bash
-   cargo run -- assert "tests/data/clean_log.txt file.contents not contains 'Exception'"  # PASS, exit 0
-   cargo run -- assert "tests/data/clean_log.txt file.contents contains 'Exception'"      # FAIL, exit 1
-   cargo run -- assert "tests/data/clean_log.txt file.contents contains 'completed'"      # PASS, exit 0
-   cargo run -- assert "tests/data/junctions.tsv tsv.column.6.data.all not matches '[^+-]'"  # PASS
-   cargo run -- run tests/data/negated_comparators.txt                                # batch report
+   cargo run -- assert "tests/resources/file/data/clean_log.txt file.contents not contains 'Exception'"  # PASS, exit 0
+   cargo run -- assert "tests/resources/file/data/clean_log.txt file.contents contains 'Exception'"      # FAIL, exit 1
+   cargo run -- assert "tests/resources/file/data/clean_log.txt file.contents contains 'completed'"      # PASS, exit 0
+   cargo run -- assert "tests/resources/delimited/data/junctions.tsv tsv.column.6.data.all not matches '[^+-]'"  # PASS
+   (cd tests/resources && cargo run -- run ../engine/data/negated_comparators.txt)                                # batch report
    ```
 5. Confirm a run whose assertions all pass exits 0, and that the existing `run` / `bam` / `fasta` / conditional
    snapshots are unchanged.

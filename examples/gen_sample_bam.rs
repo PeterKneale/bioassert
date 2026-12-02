@@ -18,7 +18,7 @@ const SAMPLE_SAM: &str = "\
 @PG\tID:samtools\tPN:samtools\tPP:bwa\tVN:1.17\tCL:samtools sort
 ";
 
-const OUTPUT: &str = "tests/data/sample.bam";
+const OUTPUT: &str = "tests/resources/bam/data/sample.bam";
 
 fn main() -> std::io::Result<()> {
     let mut reader = sam::io::Reader::new(SAMPLE_SAM.as_bytes());

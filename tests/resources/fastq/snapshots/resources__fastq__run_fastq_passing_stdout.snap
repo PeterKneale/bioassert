@@ -1,0 +1,28 @@
+---
+source: tests/resources/fastq/mod.rs
+expression: "String::from_utf8_lossy(&output.stdout)"
+---
+PASS. Expected sample.fastq fastq.valid eq true, got true
+PASS. Expected sample.fastq.gz fastq.valid eq true, got true
+PASS. Expected sample.fastq.gz file.compression eq gzip, got gzip
+PASS. Expected empty.fastq fastq.valid eq true, got true
+PASS. Expected truncated.fastq fastq.valid eq false, got false (record 1 (line 5): unexpected end of file)
+PASS. Expected mismatch.fastq fastq.valid eq false, got false (record 1 (line 5): quality length 4 does not match sequence length 8)
+PASS. Expected truncated.fastq.gz fastq.valid eq false, got false (record 1 (line 5): unexpected end of file)
+PASS. Expected ../../fasta/data/sample.fasta fastq.valid eq false, got false (record 0 (line 1): invalid name prefix)
+PASS. Expected sample.fastq file.size gt 0B, got 385B
+SKIP. Skipped (condition not met): truncated.fastq fastq.valid eq true, got false (record 1 (line 5): unexpected end of file)
+PASS. Expected sample.fastq fastq.read.count eq 3, got 3
+PASS. Expected sample.fastq.gz fastq.read.count eq 3, got 3
+PASS. Expected sample.fastq fastq.length eq 128, got 128
+PASS. Expected sample.fastq fastq.read.length.min eq 8, got 8
+PASS. Expected sample.fastq fastq.read.length.max eq 100, got 100
+PASS. Expected sample.fastq fastq.read.length.max lte 151, got 100
+PASS. Expected empty.fastq fastq.read.count eq 0, got 0
+PASS. Expected empty.fastq fastq.read.length.max eq 0, got 0
+PASS. Expected sample.fastq fastq.quality.encoding eq phred33, got phred33
+PASS. Expected phred64.fastq fastq.quality.encoding eq phred64, got phred64
+PASS. Expected ambiguous.fastq fastq.quality.encoding eq ambiguous, got ambiguous
+PASS. Expected empty.fastq fastq.quality.encoding eq ambiguous, got ambiguous
+PASS. Expected sample.fastq fastq.quality.encoding ne phred64, got phred33
+SKIP. Skipped (condition not met): truncated.fastq fastq.valid eq true, got false (record 1 (line 5): unexpected end of file)

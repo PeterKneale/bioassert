@@ -46,7 +46,7 @@ file, an inline literal or (later) a URL, with no per-type syntax and no second 
   .. }` and `Condition { file: String, .. }`. The narrowing to `PathBuf` happens only inside `run_metric`. So the
   refactor is contained to the request type and the executors, not the parser or AST.
 - **Executor interpretation is per-family today.** Each `*Executor` already owns how it reads its resource
-  (`src/file/*/functions.rs` opens files, `src/bam/functions.rs` parses with `noodles`). Adding a `text` family
+  (`src/resources/file/*/functions.rs` opens files, `src/resources/bam/functions.rs` parses with `noodles`). Adding a `text` family
   that reads its locator verbatim fits this pattern with no new abstraction.
 - **Quoting and `strip_quotes` already exist.** `core::strip_quotes` unwraps single- or double-quoted strings and
   is already used by executors for the expected value. An inline literal locator (`'x'`) is lexed *with* its
@@ -166,7 +166,7 @@ report.tsv   tsv.line.count gt 0  if 'tumor' text.value eq tumor    # runs the c
 report.tsv   tsv.line.count gt 0  if 'normal' text.value eq tumor   # SKIP (guard not satisfied)
 
 # Files are unchanged (file.size needs a byte unit, e.g. 0B)
-tests/data/example.tsv   file.size gt 0B      # PASS
+tests/resources/delimited/data/example.tsv   file.size gt 0B      # PASS
 'my output.tsv'          file.size gt 0B      # PASS (quoted path with a space, now unwrapped centrally)
 
 # Deferred: URL resource, shown for shape only, not implemented by this spec
@@ -198,7 +198,7 @@ pub struct AssertionRequest {
 
 File executors that today read `request.file` (a `PathBuf`) now read `request.locator` (a `String`) and construct
 the path themselves with `Path::new(&request.locator)` before calling their `functions.rs` helper. The helpers in
-`src/file/*/functions.rs`, `src/delimited/functions.rs`, `src/bam/functions.rs` and `src/fasta/functions.rs` keep
+`src/resources/file/*/functions.rs`, `src/resources/delimited/functions.rs`, `src/resources/bam/functions.rs` and `src/resources/fasta/functions.rs` keep
 their `&Path` signatures unchanged; only the executor's call site changes from passing `&request.file` to passing
 `Path::new(&request.locator)`. This keeps the I/O code and its tests untouched.
 
@@ -231,13 +231,13 @@ The variable names in `evaluate` change from `file` to `resource`/`locator` for 
 (guard handling, message formatting) is unchanged. The message format strings already interpolate the locator
 string and need no edit.
 
-### 4. New `text` module (`src/text/`)
+### 4. New `text` module (`src/resources/text/`)
 
-Mirror the `src/file/` layout: a `text` module with one submodule per metric, each split into `executor.rs`
+Mirror the `src/resources/file/` layout: a `text` module with one submodule per metric, each split into `executor.rs`
 (parse and dispatch) and `functions.rs` (the work, plus unit tests).
 
 ```
-src/text/
+src/resources/text/
   mod.rs              // pub use TextValueExecutor, TextLengthExecutor
   value/
     mod.rs
@@ -261,7 +261,7 @@ Register the module in `src/lib.rs` (`pub mod text;`) alongside the existing fam
 
 - Reframe the opening from "asserting properties of files" to "asserting properties of resources", with files as
   the primary resource and `text` as an inline resource.
-- Add a `src/text/` bullet to the Architecture list following the `src/fasta/` entry.
+- Add a `src/resources/text/` bullet to the Architecture list following the `src/resources/fasta/` entry.
 - Note that the first token is a *resource locator* interpreted by the metric namespace, and that no per-resource
   prefix is needed because the metric's first segment selects the resource type.
 - Document the `text.value` and `text.length` metrics and the rule that an inline literal is single- or
@@ -299,9 +299,9 @@ integration tests with `insta` snapshots).
 
 ### Unit tests
 
-- **`src/text/value/functions.rs`**: `eq`, `ne`, `starts`, `ends`, `contains` and `matches` against a known
+- **`src/resources/text/value/functions.rs`**: `eq`, `ne`, `starts`, `ends`, `contains` and `matches` against a known
   literal; a `matches` regex with dots and anchors; a non-matching case returns `success == false`.
-- **`src/text/length/functions.rs`**: length of an ASCII literal; length counted in Unicode scalars for a
+- **`src/resources/text/length/functions.rs`**: length of an ASCII literal; length counted in Unicode scalars for a
   multibyte literal; `gt` / `lt` / `eq` numeric comparisons; a non-numeric expected value errors.
 - **`src/core/assertion_request.rs` / `src/engine/executor.rs`**: `run_metric` strips quotes from a quoted locator
   (`'x'` becomes `x`) and leaves an unquoted path unchanged; a quoted path containing a space resolves to the file.
@@ -312,9 +312,9 @@ integration tests with `insta` snapshots).
 
 | File | Kind | Tracked? | Contents |
 |---|---|---|---|
-| `tests/data/resource_types.txt` | fixture | yes | A batch mixing `text.value` and `text.length` PASS lines, a quoted-path `file.size` line, and a `text` guard producing a SKIP. All lines pass or skip so the run exits 0. |
-| `tests/resource_subcommand_test.rs` | integration test | yes | Run-snapshot plus focused `assert` cases for FAIL and the mismatched-metric ERROR path. |
-| `tests/snapshots/resource_subcommand_test__run_resource_stdout.snap` | snapshot | yes | Captured stdout, generated with `cargo insta review` then committed. |
+| `tests/resources/text/data/resource_types.txt` | fixture | yes | A batch mixing `text.value` and `text.length` PASS lines, a quoted-path `file.size` line, and a `text` guard producing a SKIP. All lines pass or skip so the run exits 0. |
+| `tests/resources/text/mod.rs` | integration test | yes | Run-snapshot plus focused `assert` cases for FAIL and the mismatched-metric ERROR path. |
+| `tests/resources/text/snapshots/resources__text__run_resource_stdout.snap` | snapshot | yes | Captured stdout, generated with `cargo insta review` then committed. |
 
 Focused `assert`-subcommand cases:
 
@@ -334,12 +334,12 @@ change what parses.
   locator as a `&Path` for the file-backed families.
 - `src/engine/executor.rs` — central `strip_quotes` of the locator in `run_metric`, register `text` executors in
   `dispatch`, rename the `run_metric` `file` param to `resource`.
-- `src/file/*/executor.rs`, `src/delimited/*/executor.rs`, `src/bam/*/executor.rs`, `src/fasta/*/executor.rs` —
-  call sites pass `request.path()` instead of `&request.file`. `src/file/exists/functions.rs` widened from `&PathBuf`
+- `src/resources/file/*/executor.rs`, `src/resources/delimited/*/executor.rs`, `src/resources/bam/*/executor.rs`, `src/resources/fasta/*/executor.rs` —
+  call sites pass `request.path()` instead of `&request.file`. `src/resources/file/exists/functions.rs` widened from `&PathBuf`
   to `&Path` to match.
-- `src/text/` — new module (`value`, `length`) following the `src/file/` shape.
+- `src/resources/text/` — new module (`value`, `length`) following the `src/resources/file/` shape.
 - `src/lib.rs` — `pub mod text;`.
-- `tests/resource_subcommand_test.rs`, `tests/data/resource_types.txt`, `tests/snapshots/` — new.
+- `tests/resources/text/mod.rs`, `tests/resources/text/data/resource_types.txt`, `tests/resources/text/snapshots/` — new.
 - `CLAUDE.md` — reframe files to resources, document the `text` family and the locator/metric-namespace rule.
 
 ## Verification
@@ -354,9 +354,9 @@ change what parses.
    cargo run -- assert "'abc' text.length gt 2"                        # PASS, exit 0
    cargo run -- assert "'abc' text.length gt 5"                        # FAIL, exit 1
    cargo run -- assert "'NC_000001' text.value matches '^NC_'"         # PASS, exit 0
-   cargo run -- assert "tests/data/example.tsv file.size gt 0B"        # PASS (files unchanged)
+   cargo run -- assert "tests/resources/delimited/data/example.tsv file.size gt 0B"        # PASS (files unchanged)
    cargo run -- assert "http://example.com file.size gt 0B"            # ERROR, exit 2 (mismatched metric)
-   cargo run -- run tests/data/resource_types.txt                      # batch report
+   (cd tests/resources/text/data && cargo run -- run resource_types.txt)                      # batch report
    ```
 5. Confirm a run whose assertions all pass or skip exits 0, and that the existing `run`/`bam`/`fasta` snapshots are
    unchanged.
