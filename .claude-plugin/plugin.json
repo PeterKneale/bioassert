@@ -1,6 +1,6 @@
 {
   "name": "bioassert",
-  "version": "6.1.0",
+  "version": "7.0.0",
   "description": "Write bioassert assertions and wire them into Nextflow pipelines",
   "homepage": "https://github.com/PeterKneale/bioassert",
   "license": "MIT",
